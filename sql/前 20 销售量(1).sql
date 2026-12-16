@@ -1,229 +1,302 @@
-SET NOCOUNT ON;
+SET NOCOUNT ON
+/*åº“å­˜æ•°, åº“å­˜æœ‰æ•ˆé‡, é‡‡è´­å‰©ä½™é‡,é‡‡è´­è®¢å•åˆ†è´§å‰©ä½™é‡ï¼Œéƒ½æ˜¯å®æ—¶æ•°æ®*/
+/*============================================================
+  1. é”€å”®å‡ºè´§æ—¥æ˜ç»†ï¼ˆå”¯ä¸€ä¸€æ¬¡æ‰«æ mmOutHdr/mmOutDtl/mmInDtlï¼‰
+     å…ˆæŒ‰ ç‰©æ–™+æ—¥æœŸ èšåˆï¼Œå†ä»å…¶ä¸­å– TOP20 ç‰©æ–™
+============================================================*/; --å‰20é”€å”®é‡ ç‰©æ–™æ•°æ®åˆ†æ éœ€è¦å­—æ®µ æ—¥æœŸ, å‡ºè´§æ•°é‡ , å…¥åº“æ•°é‡, åº“å­˜æ•°, åº“å­˜æœ‰æ•ˆé‡, 
 
-/*¿â´æÊı, ¿â´æÓĞĞ§Á¿, ²É¹ºÊ£ÓàÁ¿,²É¹º¶©µ¥·Ö»õÊ£ÓàÁ¿£¬¶¼ÊÇÊµÊ±Êı¾İ*/
+--é‡‡è´­é”€å”®è®¢å•,é‡‡è´­é”€å”®è®¢å•å‰”é™¤è®¡åˆ’ç”¨æˆ·,åº“å­˜é”€å”®è®¢å•é‡, é”€å”®è®¢å•å€Ÿè´§é‡ ,é‡‡è´­ä¸‹å•é‡, é‡‡è´­å‰©ä½™é‡,é‡‡è´­è®¢å•åˆ†è´§å‰©ä½™é‡
+WITH   ShipDaily
+AS     (SELECT   I.sSampleMaterialNo,
+                 CAST (H.tConfirmTime AS DATE) AS dShipDate,
+                 SUM(CASE I.sUnit WHEN N'M' THEN D.nOutLengthM - ISNULL(D.nFreeQty, 0) WHEN N'YD' THEN D.nOutLengthYD ELSE D.nOutWeight - ISNULL(D.nFreeQty, 0) END) AS nShiptQty
+        FROM     dbo.mmOutHdr AS H WITH (NOLOCK)
+                 INNER JOIN
+                 dbo.mmOutDtl AS D WITH (NOLOCK)
+                 ON H.uGUID = D.ummOutHdrGUID
+                 INNER JOIN
+                 dbo.mmInDtl AS I WITH (NOLOCK)
+                 ON D.ummInDtlGUID = I.uGUID
+                 INNER JOIN
+                 dbo.mmStoreOutType AS O WITH (NOLOCK)
+                 ON H.ummStoreOutTypeGUID = O.uGUID
+        WHERE    O.sStoreOutType IN ('é”€å”®å‘è´§', 'åº—é“ºé”€å”®', 'å¿«é”€é”€å”®')
+                 AND H.tConfirmTime >= '2026-01-01'
+        GROUP BY I.sSampleMaterialNo, CAST (H.tConfirmTime AS DATE)),
+       Top20
+AS     (SELECT   TOP (20) sSampleMaterialNo,
+                          SUM(nShiptQty) AS nShiptQty,
+                          RANK() OVER (ORDER BY SUM(nShiptQty) DESC) AS nRank
+        FROM     ShipDaily
+        GROUP BY sSampleMaterialNo
+        ORDER BY SUM(nShiptQty) DESC, sSampleMaterialNo)
+SELECT sSampleMaterialNo,
+       nShiptQty,
+       nRank
+INTO   #SHIP1
+FROM   Top20;
 
---Ç°20ÏúÊÛÁ¿ ÎïÁÏÊı¾İ·ÖÎö ĞèÒª×Ö¶Î ÈÕÆÚ, ³ö»õÊıÁ¿ , Èë¿âÊıÁ¿, ¿â´æÊı, ¿â´æÓĞĞ§Á¿, 
---²É¹ºÏúÊÛ¶©µ¥,²É¹ºÏúÊÛ¶©µ¥ÌŞ³ı¼Æ»®ÓÃ»§,¿â´æÏúÊÛ¶©µ¥Á¿, ÏúÊÛ¶©µ¥½è»õÁ¿ ,²É¹ºÏÂµ¥Á¿, ²É¹ºÊ£ÓàÁ¿,²É¹º¶©µ¥·Ö»õÊ£ÓàÁ¿
+CREATE UNIQUE CLUSTERED INDEX PK_SHIP1
+    ON #SHIP1(sSampleMaterialNo)
+/*============================================================
+  2. é”€å”®å‡ºè´§é‡ï¼ˆæ—¥ç»´åº¦ï¼Œä»…ä¿ç•™ TOP20 ç‰©æ–™ï¼‰
+     å¤ç”¨ ShipDailyï¼Œä¸é‡å¤æ‰«æå¤§è¡¨
+============================================================*/;
+
+WITH   ShipDaily
+AS     (SELECT   I.sSampleMaterialNo,
+                 CAST (H.tConfirmTime AS DATE) AS dShipDate,
+                 SUM(CASE I.sUnit WHEN N'M' THEN D.nOutLengthM - ISNULL(D.nFreeQty, 0) WHEN N'YD' THEN D.nOutLengthYD ELSE D.nOutWeight - ISNULL(D.nFreeQty, 0) END) AS nShiptQty
+        FROM     dbo.mmOutHdr AS H WITH (NOLOCK)
+                 INNER JOIN
+                 dbo.mmOutDtl AS D WITH (NOLOCK)
+                 ON H.uGUID = D.ummOutHdrGUID
+                 INNER JOIN
+                 dbo.mmInDtl AS I WITH (NOLOCK)
+                 ON D.ummInDtlGUID = I.uGUID
+                 INNER JOIN
+                 dbo.mmStoreOutType AS O WITH (NOLOCK)
+                 ON H.ummStoreOutTypeGUID = O.uGUID
+        WHERE    O.sStoreOutType IN ('é”€å”®å‘è´§', 'åº—é“ºé”€å”®', 'å¿«é”€é”€å”®')
+                 AND H.tConfirmTime >= '2026-01-01'
+        GROUP BY I.sSampleMaterialNo, CAST (H.tConfirmTime AS DATE))
+SELECT SD.sSampleMaterialNo,
+       SD.dShipDate,
+       SD.nShiptQty
+INTO   #SHIP
+FROM   ShipDaily AS SD
+       INNER JOIN
+       #SHIP1 AS S
+       ON S.sSampleMaterialNo = SD.sSampleMaterialNo;
+
+CREATE UNIQUE CLUSTERED INDEX PK_SHIP
+    ON #SHIP(sSampleMaterialNo, dShipDate);
 
 /*============================================================
-  1. ÏúÊÛ³ö»õÈÕÃ÷Ï¸£¨Î¨Ò»Ò»´ÎÉ¨Ãè mmOutHdr/mmOutDtl/mmInDtl£©
-     ÏÈ°´ ÎïÁÏ+ÈÕÆÚ ¾ÛºÏ£¬ÔÙ´ÓÆäÖĞÈ¡ TOP20 ÎïÁÏ
+  3. å…¥åº“æ•°é‡
 ============================================================*/
-;WITH ShipDaily AS (
-    SELECT
-        I.sSampleMaterialNo,
-        CAST(H.tConfirmTime AS DATE) AS dShipDate,
-        SUM(CASE I.sUnit
-                WHEN N'M'  THEN D.nOutLengthM  - ISNULL(D.nFreeQty,0)
-                WHEN N'YD' THEN D.nOutLengthYD
-                ELSE            D.nOutWeight   - ISNULL(D.nFreeQty,0)
-            END) AS nShiptQty
-    FROM dbo.mmOutHdr H WITH(NOLOCK)
-    INNER JOIN dbo.mmOutDtl      D WITH(NOLOCK) ON H.uGUID = D.ummOutHdrGUID
-    INNER JOIN dbo.mmInDtl       I WITH(NOLOCK) ON D.ummInDtlGUID = I.uGUID
-    INNER JOIN dbo.mmStoreOutType O WITH(NOLOCK) ON H.ummStoreOutTypeGUID = O.uGUID
-    WHERE O.sStoreOutType IN ('ÏúÊÛ·¢»õ','µêÆÌÏúÊÛ','¿ìÏúÏúÊÛ')
-      AND H.tConfirmTime >= '2026-01-01'
-    GROUP BY I.sSampleMaterialNo, CAST(H.tConfirmTime AS DATE)
-),
-Top20 AS (
-    SELECT TOP (20)
-           sSampleMaterialNo,
-           SUM(nShiptQty) AS nShiptQty
-    FROM ShipDaily
-    GROUP BY sSampleMaterialNo
-    ORDER BY SUM(nShiptQty) DESC, sSampleMaterialNo
-)
-SELECT sSampleMaterialNo, nShiptQty
-INTO #SHIP1
-FROM Top20;
+SELECT   B.sSampleMaterialNo,
+         CAST (A.tStoreInTime AS DATE) AS dInDate,
+         SUM(CASE B.sUnit WHEN N'M' THEN B.nInLengthM WHEN N'YD' THEN B.nInLengthYD ELSE B.nInWeight END) AS nInQty
+INTO     #IN
+FROM     dbo.mmInHdr AS A WITH (NOLOCK)
+         INNER JOIN
+         dbo.mmInDtl AS B WITH (NOLOCK)
+         ON B.ummInHdrGUID = A.uGUID
+         INNER JOIN
+         dbo.mmStoreInType AS C WITH (NOLOCK)
+         ON C.uGUID = A.ummStoreInTypeGUID
+         INNER JOIN
+         #SHIP1 AS S
+         ON S.sSampleMaterialNo = B.sSampleMaterialNo
+WHERE    A.sStoreInStatus = 'CFM'
+         AND A.tStoreInTime >= '2026-01-01'
+         AND C.sStoreInType IN ('é‡‡è´­å…¥åº“', 'å…æ£€å…¥åº“', 'æ£€éªŒå…¥åº“')
+GROUP BY B.sSampleMaterialNo, CAST (A.tStoreInTime AS DATE);
 
-CREATE UNIQUE CLUSTERED INDEX PK_SHIP1 ON #SHIP1(sSampleMaterialNo);
-
+CREATE UNIQUE CLUSTERED INDEX PK_IN
+    ON #IN(sSampleMaterialNo, dInDate);
 
 /*============================================================
-  2. ÏúÊÛ³ö»õÁ¿£¨ÈÕÎ¬¶È£¬½ö±£Áô TOP20 ÎïÁÏ£©
-     ¸´ÓÃ ShipDaily£¬²»ÖØ¸´É¨Ãè´ó±í
+  4. é‡‡è´­åˆåŒä¸‹å•é‡
 ============================================================*/
-;WITH ShipDaily AS (
-    SELECT
-        I.sSampleMaterialNo,
-        CAST(H.tConfirmTime AS DATE) AS dShipDate,
-        SUM(CASE I.sUnit
-                WHEN N'M'  THEN D.nOutLengthM  - ISNULL(D.nFreeQty,0)
-                WHEN N'YD' THEN D.nOutLengthYD
-                ELSE            D.nOutWeight   - ISNULL(D.nFreeQty,0)
-            END) AS nShiptQty
-    FROM dbo.mmOutHdr H WITH(NOLOCK)
-    INNER JOIN dbo.mmOutDtl      D WITH(NOLOCK) ON H.uGUID = D.ummOutHdrGUID
-    INNER JOIN dbo.mmInDtl       I WITH(NOLOCK) ON D.ummInDtlGUID = I.uGUID
-    INNER JOIN dbo.mmStoreOutType O WITH(NOLOCK) ON H.ummStoreOutTypeGUID = O.uGUID
-    WHERE O.sStoreOutType IN ('ÏúÊÛ·¢»õ','µêÆÌÏúÊÛ','¿ìÏúÏúÊÛ')
-      AND H.tConfirmTime >= '2026-01-01'
-    GROUP BY I.sSampleMaterialNo, CAST(H.tConfirmTime AS DATE)
-)
-SELECT SD.sSampleMaterialNo, SD.dShipDate, SD.nShiptQty
-INTO #SHIP
-FROM ShipDaily SD
-INNER JOIN #SHIP1 S ON S.sSampleMaterialNo = SD.sSampleMaterialNo;
+SELECT   B.sSampleMaterialNo,
+         CAST (A.tAuditTime AS DATE) AS dPODate,
+         SUM(B.nQty) AS nPOQty
+INTO     #PO
+FROM     dbo.pbContractHdr AS A WITH (NOLOCK)
+         INNER JOIN
+         dbo.mmPurchaseContractDtl AS B WITH (NOLOCK)
+         ON A.uGUID = B.upbContractHdrGUID
+         INNER JOIN
+         #SHIP1 AS S
+         ON S.sSampleMaterialNo = B.sSampleMaterialNo
+WHERE    A.bUsable = 1
+         AND A.sContractType IN ('æˆå“å¸ƒé‡‡è´­åˆåŒ', 'æˆå“å¸ƒå¤–åŠ å·¥åˆåŒ')
+         AND A.sStatus = N'é‡‡è´­å·²å®¡æ ¸'
+         AND A.tAuditTime >= '2026-01-01'
+GROUP BY B.sSampleMaterialNo, CAST (A.tAuditTime AS DATE);
 
-CREATE UNIQUE CLUSTERED INDEX PK_SHIP ON #SHIP(sSampleMaterialNo, dShipDate);
-
+CREATE UNIQUE CLUSTERED INDEX PK_PO
+    ON #PO(sSampleMaterialNo, dPODate);
 
 /*============================================================
-  3. Èë¿âÊıÁ¿
+  5. é”€å”®è®¢å•é‡ï¼ˆé‡‡è´­é”€å”® / åº“å­˜é”€å”® / å‰”é™¤å¹¿ä¸œé‡‡è´­è®¡åˆ’ï¼‰
 ============================================================*/
-SELECT
-    B.sSampleMaterialNo,
-    CAST(A.tStoreInTime AS DATE) AS dInDate,
-    SUM(CASE B.sUnit
-            WHEN N'M'  THEN B.nInLengthM
-            WHEN N'YD' THEN B.nInLengthYD
-            ELSE            B.nInWeight
-        END) AS nInQty
-INTO #IN
-FROM dbo.mmInHdr A WITH(NOLOCK)
-INNER JOIN dbo.mmInDtl        B WITH(NOLOCK) ON B.ummInHdrGUID = A.uGUID
-INNER JOIN dbo.mmStoreInType  C WITH(NOLOCK) ON C.uGUID = A.ummStoreInTypeGUID
-INNER JOIN #SHIP1             S ON S.sSampleMaterialNo = B.sSampleMaterialNo
-WHERE A.sStoreInStatus = 'CFM'
-  AND A.tStoreInTime >= '2026-01-01'
-  AND C.sStoreInType IN ('²É¹ºÈë¿â','Ãâ¼ìÈë¿â','¼ìÑéÈë¿â')
-GROUP BY B.sSampleMaterialNo, CAST(A.tStoreInTime AS DATE);
+SELECT   B.sSampleMaterialNo,
+         CAST (A.dAuditDate AS DATE) AS dOrderDate,
+         SUM(CASE WHEN A.sOrderType = 'A' THEN B.nQty ELSE 0 END) AS nPOQty /*é‡‡è´­é”€å”®è®¢å•é‡*/,
+         SUM(CASE WHEN A.sOrderType = 'B' THEN B.nQty ELSE 0 END) AS nStockQty /*åº“å­˜é”€å”®è®¢å•é‡*/,
+         SUM(CASE WHEN D.sCustomerName LIKE '%å¹¿ä¸œé‡‡è´­è®¡åˆ’%' THEN 0 ELSE B.nQty END) AS nGDQty /*å‰”é™¤è®¡åˆ’ç”¨æˆ·*/
+INTO     #SO
+FROM     dbo.sdOrderHdr AS A WITH (NOLOCK)
+         INNER JOIN
+         dbo.sdOrderDtl AS B WITH (NOLOCK)
+         ON B.usdOrderHdrGUID = A.uGUID
+            AND B.bUsable = 1
+         LEFT OUTER JOIN
+         dbo.pbCustomer AS D WITH (NOLOCK)
+         ON D.uGUID = A.upbCustomerGUID
+         INNER JOIN
+         #SHIP1 AS S
+         ON S.sSampleMaterialNo = B.sSampleMaterialNo
+WHERE    A.bUsable = 1
+         AND A.dAuditDate >= '2026-01-01'
+         AND A.sOrderType IN ('A', 'B')
+GROUP BY B.sSampleMaterialNo, CAST (A.dAuditDate AS DATE);
 
-CREATE UNIQUE CLUSTERED INDEX PK_IN ON #IN(sSampleMaterialNo, dInDate);
-
+CREATE UNIQUE CLUSTERED INDEX PK_SO
+    ON #SO(sSampleMaterialNo, dOrderDate);
 
 /*============================================================
-  4. ²É¹ººÏÍ¬ÏÂµ¥Á¿
+  6. é”€å”®è®¢å•å€Ÿè´§é‡
 ============================================================*/
-SELECT
-    B.sSampleMaterialNo,
-    CAST(A.tAuditTime AS DATE) AS dPODate,
-    SUM(B.nQty) AS nPOQty
-INTO #PO
-FROM dbo.pbContractHdr A WITH(NOLOCK)
-INNER JOIN dbo.mmPurchaseContractDtl B WITH(NOLOCK) ON A.uGUID = B.upbContractHdrGUID
-INNER JOIN #SHIP1                    S ON S.sSampleMaterialNo = B.sSampleMaterialNo
-WHERE A.bUsable = 1
-  AND A.sContractType IN ('³ÉÆ·²¼²É¹ººÏÍ¬','³ÉÆ·²¼Íâ¼Ó¹¤ºÏÍ¬')
-  AND A.sStatus = N'²É¹ºÒÑÉóºË'
-  AND A.tAuditTime >= '2026-01-01'
-GROUP BY B.sSampleMaterialNo, CAST(A.tAuditTime AS DATE);
+SELECT   B.sSampleMaterialNo,
+         CAST (A.tConfirmTime AS DATE) AS dBorrowDate,
+         SUM(B.nBorrowQty) AS nBorrowQty
+INTO     #Borrow
+FROM     dbo.mmBorrowHdr AS A WITH (NOLOCK)
+         INNER JOIN
+         dbo.mmBorrowDtl AS B WITH (NOLOCK)
+         ON B.ummBorrowHdrGUID = A.uGUID
+         INNER JOIN
+         #SHIP1 AS S
+         ON S.sSampleMaterialNo = B.sSampleMaterialNo
+WHERE    A.tConfirmTime >= '2026-01-01'
+GROUP BY B.sSampleMaterialNo, CAST (A.tConfirmTime AS DATE);
 
-CREATE UNIQUE CLUSTERED INDEX PK_PO ON #PO(sSampleMaterialNo, dPODate);
-
+CREATE UNIQUE CLUSTERED INDEX PK_Borrow
+    ON #Borrow(sSampleMaterialNo, dBorrowDate);
 
 /*============================================================
-  5. ÏúÊÛ¶©µ¥Á¿£¨²É¹ºÏúÊÛ / ¿â´æÏúÊÛ / ÌŞ³ı¹ã¶«²É¹º¼Æ»®£©
+  7. PartTranåº“å­˜
 ============================================================*/
-SELECT
-    B.sSampleMaterialNo,
-    CAST(A.dAuditDate AS DATE) AS dOrderDate,
-    SUM(CASE WHEN A.sOrderType = 'A' THEN B.nQty ELSE 0 END) AS nPOQty,    /*²É¹ºÏúÊÛ¶©µ¥Á¿*/
-    SUM(CASE WHEN A.sOrderType = 'B' THEN B.nQty ELSE 0 END) AS nStockQty, /*¿â´æÏúÊÛ¶©µ¥Á¿*/
-    SUM(CASE WHEN D.sCustomerName LIKE '%¹ã¶«²É¹º¼Æ»®%' THEN 0 ELSE B.nQty END) AS nGDQty /*ÌŞ³ı¼Æ»®ÓÃ»§*/
-INTO #SO
-FROM dbo.sdOrderHdr A WITH(NOLOCK)
-INNER JOIN dbo.sdOrderDtl B WITH(NOLOCK) ON B.usdOrderHdrGUID = A.uGUID AND B.bUsable = 1
-LEFT  JOIN dbo.pbCustomer D WITH(NOLOCK) ON D.uGUID = A.upbCustomerGUID
-INNER JOIN #SHIP1        S ON S.sSampleMaterialNo = B.sSampleMaterialNo
-WHERE A.bUsable = 1
-  AND A.dAuditDate >= '2026-01-01'
-  AND A.sOrderType IN ('A','B')
-GROUP BY B.sSampleMaterialNo, CAST(A.dAuditDate AS DATE);
+SELECT   sSampleMaterialNo,
+         TranDate,
+         SUM([æœŸæœ«åº“å­˜]) AS [æœŸæœ«åº“å­˜],
+         SUM([æœŸæœ«åº“å­˜é¢]) AS [æœŸæœ«åº“å­˜é¢],
+         SUM([å¯ç”¨åº“å­˜]) AS [å¯ç”¨åº“å­˜],
+         SUM([é‡‡è´­ä¸‹å•é‡]) AS [é‡‡è´­ä¸‹å•é‡],
+         SUM([é‡‡è´­å‰©ä½™é‡]) AS [é‡‡è´­å‰©ä½™é‡],
+         SUM([é‡‡è´­åˆ†è´§å‰©ä½™é‡]) AS [é‡‡è´­åˆ†è´§å‰©ä½™é‡],
+         SUM([é‡‡è´­é”€å”®è®¢å•é‡]) AS [é‡‡è´­é”€å”®è®¢å•é‡],
+         SUM([åº“å­˜é”€å”®è®¢å•é‡]) AS [åº“å­˜é”€å”®è®¢å•é‡],
+         SUM([é”€å”®è®¢å•å€Ÿè´§é‡]) AS [é”€å”®è®¢å•å€Ÿè´§é‡],
+         SUM([é‡‡è´­é”€å”®è®¢å•å‰”é™¤è®¡åˆ’ç”¨æˆ·é‡]) AS [é‡‡è´­é”€å”®è®¢å•å‰”é™¤è®¡åˆ’ç”¨æˆ·é‡]
+INTO     #PT
+FROM     [192.168.8.100].[TextileLog].[dbo].[PartTran] AS A
+WHERE    A.sSampleMaterialNo IN (SELECT DISTINCT sSampleMaterialNo
+                                 FROM   #SHIP1)
+GROUP BY sSampleMaterialNo, TranDate;
 
-CREATE UNIQUE CLUSTERED INDEX PK_SO ON #SO(sSampleMaterialNo, dOrderDate);
-
-
+CREATE UNIQUE CLUSTERED INDEX PK_PT
+    ON #PT(sSampleMaterialNo, TranDate)
 /*============================================================
-  6. ÏúÊÛ¶©µ¥½è»õÁ¿
-============================================================*/
-SELECT
-    B.sSampleMaterialNo,
-    CAST(A.tConfirmTime AS DATE) AS dBorrowDate,
-    SUM(B.nBorrowQty) AS nBorrowQty
-INTO #Borrow
-FROM dbo.mmBorrowHdr A WITH(NOLOCK)
-INNER JOIN dbo.mmBorrowDtl B WITH(NOLOCK) ON B.ummBorrowHdrGUID = A.uGUID
-INNER JOIN #SHIP1          S ON S.sSampleMaterialNo = B.sSampleMaterialNo
-WHERE A.tConfirmTime >= '2026-01-01'
-GROUP BY B.sSampleMaterialNo, CAST(A.tConfirmTime AS DATE);
+  8. åˆå¹¶è¾“å‡ºï¼ˆKeys UNION + LEFT JOIN Agg + LEFT JOIN #PTï¼‰
+============================================================*/;
 
-CREATE UNIQUE CLUSTERED INDEX PK_Borrow ON #Borrow(sSampleMaterialNo, dBorrowDate);
-
-
-/*============================================================
-  7. PartTran¿â´æ
-============================================================*/
-SELECT sSampleMaterialNo,TranDate
-	  ,SUM([ÆÚÄ©¿â´æ]) AS [ÆÚÄ©¿â´æ]
-      ,SUM([ÆÚÄ©¿â´æ¶î]) AS [ÆÚÄ©¿â´æ¶î]
-      ,SUM([¿ÉÓÃ¿â´æ]) AS [¿ÉÓÃ¿â´æ]
-INTO #PT 
-FROM [192.168.8.100].[TextileLog].[dbo].[PartTran] AS A
-WHERE A.sSampleMaterialNo IN (SELECT DISTINCT sSampleMaterialNo FROM #SHIP1)
-GROUP BY  sSampleMaterialNo,TranDate
-
-CREATE UNIQUE CLUSTERED INDEX PK_PT ON #PT(sSampleMaterialNo, TranDate);
-
-
-/*============================================================
-  8. ºÏ²¢Êä³ö£¨Keys UNION + LEFT JOIN Agg + LEFT JOIN #PT£©
-============================================================*/
-;WITH Keys AS (
-    SELECT sSampleMaterialNo, dShipDate   AS dTranDate FROM #SHIP
-    UNION
-    SELECT sSampleMaterialNo, dInDate     FROM #IN
-    UNION
-    SELECT sSampleMaterialNo, dPODate     FROM #PO
-    UNION
-    SELECT sSampleMaterialNo, dOrderDate  FROM #SO
-    UNION
-    SELECT sSampleMaterialNo, dBorrowDate FROM #Borrow
-    UNION
-    SELECT sSampleMaterialNo, TranDate    FROM #PT
-),
-Agg AS (
-    SELECT sSampleMaterialNo, dShipDate   AS dTranDate, 'SHIP'   AS Metric, nShiptQty  AS v FROM #SHIP
-    UNION ALL
-    SELECT sSampleMaterialNo, dInDate,                  'IN',              nInQty          FROM #IN
-    UNION ALL
-    SELECT sSampleMaterialNo, dPODate,                  'PO',              nPOQty          FROM #PO
-    UNION ALL
-    SELECT sSampleMaterialNo, dOrderDate,               'ORDPO',           nPOQty          FROM #SO
-    UNION ALL
-    SELECT sSampleMaterialNo, dOrderDate,               'STOCK',           nStockQty       FROM #SO
-    UNION ALL
-    SELECT sSampleMaterialNo, dOrderDate,               'GD',              nGDQty          FROM #SO
-    UNION ALL
-    SELECT sSampleMaterialNo, dBorrowDate,              'BORROW',          nBorrowQty      FROM #Borrow
-)
-SELECT
-    K.sSampleMaterialNo,
-    K.dTranDate,
-    ISNULL(SUM(CASE WHEN A.Metric = 'SHIP'   THEN A.v END), 0) AS nShiptQty,
-    ISNULL(SUM(CASE WHEN A.Metric = 'IN'     THEN A.v END), 0) AS nInQty,
-    ISNULL(SUM(CASE WHEN A.Metric = 'PO'     THEN A.v END), 0) AS nPOQty,
-    ISNULL(SUM(CASE WHEN A.Metric = 'ORDPO'  THEN A.v END), 0) AS nOrdPOQty,
-    ISNULL(SUM(CASE WHEN A.Metric = 'STOCK'  THEN A.v END), 0) AS nStockQty,
-    ISNULL(SUM(CASE WHEN A.Metric = 'GD'     THEN A.v END), 0) AS nGDQty,
-    ISNULL(SUM(CASE WHEN A.Metric = 'BORROW' THEN A.v END), 0) AS nBorrowQty,
-    ISNULL(MAX(P.[ÆÚÄ©¿â´æ]),   0) AS [¿â´æÊı],
-    ISNULL(MAX(P.[¿ÉÓÃ¿â´æ]),   0) AS [¿â´æÓĞĞ§Á¿],
-    ISNULL(MAX(P.[ÆÚÄ©¿â´æ¶î]), 0) AS [ÆÚÄ©¿â´æ¶î]
-FROM Keys K
-LEFT JOIN Agg A
-       ON A.sSampleMaterialNo = K.sSampleMaterialNo
-      AND A.dTranDate         = K.dTranDate
-LEFT JOIN #PT P
-       ON P.sSampleMaterialNo = K.sSampleMaterialNo
-      AND P.TranDate         = K.dTranDate
-GROUP BY K.sSampleMaterialNo, K.dTranDate
+WITH     Keys
+AS       (SELECT sSampleMaterialNo,
+                 dShipDate AS dTranDate
+          FROM   #SHIP
+          UNION
+          SELECT sSampleMaterialNo,
+                 dInDate
+          FROM   #IN
+          UNION
+          SELECT sSampleMaterialNo,
+                 dPODate
+          FROM   #PO
+          UNION
+          SELECT sSampleMaterialNo,
+                 dOrderDate
+          FROM   #SO
+          UNION
+          SELECT sSampleMaterialNo,
+                 dBorrowDate
+          FROM   #Borrow
+          UNION
+          SELECT sSampleMaterialNo,
+                 TranDate
+          FROM   #PT),
+         Agg
+AS       (SELECT sSampleMaterialNo,
+                 dShipDate AS dTranDate,
+                 'SHIP' AS Metric,
+                 nShiptQty AS v
+          FROM   #SHIP
+          UNION ALL
+          SELECT sSampleMaterialNo,
+                 dInDate,
+                 'IN',
+                 nInQty
+          FROM   #IN
+          UNION ALL
+          SELECT sSampleMaterialNo,
+                 dPODate,
+                 'PO',
+                 nPOQty
+          FROM   #PO
+          UNION ALL
+          SELECT sSampleMaterialNo,
+                 dOrderDate,
+                 'ORDPO',
+                 nPOQty
+          FROM   #SO
+          UNION ALL
+          SELECT sSampleMaterialNo,
+                 dOrderDate,
+                 'STOCK',
+                 nStockQty
+          FROM   #SO
+          UNION ALL
+          SELECT sSampleMaterialNo,
+                 dOrderDate,
+                 'GD',
+                 nGDQty
+          FROM   #SO
+          UNION ALL
+          SELECT sSampleMaterialNo,
+                 dBorrowDate,
+                 'BORROW',
+                 nBorrowQty
+          FROM   #Borrow)
+SELECT   K.sSampleMaterialNo AS æ–™å·,
+         S.nRank AS æ’å,
+         K.dTranDate AS äº¤æ˜“æ—¥æœŸ,
+         ISNULL(SUM(CASE WHEN A.Metric = 'SHIP' THEN A.v END), 0) AS å‡ºè´§æ•°é‡,
+         ISNULL(SUM(CASE WHEN A.Metric = 'IN' THEN A.v END), 0) AS å…¥åº“æ•°é‡,
+         ISNULL(SUM(CASE WHEN A.Metric = 'PO' THEN A.v END), 0) AS é‡‡è´­å•ä¸‹å•é‡,
+         ISNULL(SUM(CASE WHEN A.Metric = 'ORDPO' THEN A.v END), 0) AS é‡‡è´­é”€å”®è®¢,
+         ISNULL(SUM(CASE WHEN A.Metric = 'STOCK' THEN A.v END), 0) AS åº“å­˜é‡,
+         ISNULL(SUM(CASE WHEN A.Metric = 'GD' THEN A.v END), 0) AS å¹¿ä¸œè®¡åˆ’è®¢å•,
+         ISNULL(SUM(CASE WHEN A.Metric = 'BORROW' THEN A.v END), 0) AS å½“å¤©å€Ÿè´§é‡,
+         ISNULL(MAX(P.[æœŸæœ«åº“å­˜]), 0) AS [åº“å­˜æ•°],
+         ISNULL(MAX(P.[å¯ç”¨åº“å­˜]), 0) AS [åº“å­˜æœ‰æ•ˆé‡],
+         ISNULL(MAX(P.[æœŸæœ«åº“å­˜é¢]), 0) AS [æœŸæœ«åº“å­˜é¢],
+         ISNULL(MAX(P.[é‡‡è´­ä¸‹å•é‡]), 0) AS [é‡‡è´­ä¸‹å•é‡],
+         ISNULL(MAX(P.[é‡‡è´­å‰©ä½™é‡]), 0) AS [é‡‡è´­å‰©ä½™é‡],
+         ISNULL(MAX(P.[é‡‡è´­åˆ†è´§å‰©ä½™é‡]), 0) AS [é‡‡è´­åˆ†è´§å‰©ä½™é‡],
+         ISNULL(MAX(P.[é‡‡è´­é”€å”®è®¢å•é‡]), 0) AS [é‡‡è´­é”€å”®è®¢å•é‡],
+         ISNULL(MAX(P.[åº“å­˜é”€å”®è®¢å•é‡]), 0) AS [åº“å­˜é”€å”®è®¢å•é‡],
+         ISNULL(MAX(P.[é”€å”®è®¢å•å€Ÿè´§é‡]), 0) AS [é”€å”®è®¢å•å€Ÿè´§é‡],
+         ISNULL(MAX(P.[é‡‡è´­é”€å”®è®¢å•å‰”é™¤è®¡åˆ’ç”¨æˆ·é‡]), 0) AS [é‡‡è´­é”€å”®è®¢å•å‰”é™¤è®¡åˆ’ç”¨æˆ·é‡]
+FROM     Keys AS K
+         INNER JOIN
+         #SHIP1 AS S
+         ON S.sSampleMaterialNo = K.sSampleMaterialNo
+         LEFT OUTER JOIN
+         Agg AS A
+         ON A.sSampleMaterialNo = K.sSampleMaterialNo
+            AND A.dTranDate = K.dTranDate
+         LEFT OUTER JOIN
+         #PT AS P
+         ON P.sSampleMaterialNo = K.sSampleMaterialNo
+            AND P.TranDate = K.dTranDate
+GROUP BY K.sSampleMaterialNo, S.nRank, K.dTranDate
 ORDER BY K.dTranDate, K.sSampleMaterialNo;
 
-
 /*============================================================
-  9. ÇåÀí
+  9. æ¸…ç†
 ============================================================*/
 DROP TABLE #SHIP1, #SHIP, #IN, #PO, #SO, #Borrow, #PT;

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# 运行输出与日志
+output/
+log/
+*.log
+
+# Excel / Office 临时文件
+~$*
+*.tmp
+*.bak
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
