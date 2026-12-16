@@ -1,36 +1,31 @@
-SET QUOTED_IDENTIFIER ON
-SET ANSI_NULLS ON
+SET QUOTED_IDENTIFIER ON;
+
+SET ANSI_NULLS ON;
+
+
 GO
-
 ALTER PROCEDURE [dbo].[spmmPurchaseContractQuery]
-    (
-      @iContractType INT ,                  -- ºÏÍ¬ÀàĞÍ(0ÎªÅ÷²¼²É¹ººÏÍ¬,1Îª³ÉÆ·²É¹ººÏÍ¬,2ÎªÔ­É´²É¹ººÏÍ¬ĞÅÏ¢,3ÎªÉ«É´²É¹ººÏÍ¬ĞÅÏ¢£¬ÆäËûÎª²»Ö¸¶¨ºÏÍ¬ÀàĞÍ)
-      @sCondition NVARCHAR(3000) ,			-- ²éÑ¯Ìõ¼ş
-      @bIsDisplayPriceInfo BIT = 1 ,        -- ÊÇ·ñÏÔÊ¾µ¥¼ÛĞÅÏ¢
-      @iTopCount INT = 0 ,					-- TOP Êı
-      @sOrderByFields NVARCHAR(100) = N''	-- ÅÅĞò×Ö¶Î
-    )
-   WITH ENCRYPTION
+@iContractType INT, -- åˆåŒç±»å‹(0ä¸ºå¯å¸ƒé‡‡è´­åˆåŒ,1ä¸ºæˆå“é‡‡è´­åˆåŒ,2ä¸ºåŸçº±é‡‡è´­åˆåŒä¿¡æ¯,3ä¸ºè‰²çº±é‡‡è´­åˆåŒä¿¡æ¯ï¼Œå…¶ä»–ä¸ºä¸æŒ‡å®šåˆåŒç±»å‹)
+@sCondition NVARCHAR (3000), -- æŸ¥è¯¢æ¡ä»¶
+@bIsDisplayPriceInfo BIT=1, -- æ˜¯å¦æ˜¾ç¤ºå•ä»·ä¿¡æ¯
+@iTopCount INT=0, -- TOP æ•°
+@sOrderByFields NVARCHAR (100)=N'' -- æ’åºå­—æ®µ
+WITH ENCRYPTION
 AS
-    SET NOCOUNT ON;
-    SET ANSI_NULLS ON   
-    SET ANSI_WARNINGS ON
-
-    IF RTRIM(ISNULL(@sCondition, N'')) = N''
-        SELECT @sCondition = N'1=2'
-
-    DECLARE @sSqlText NVARCHAR(max)
-
-    IF @iTopCount > 0
-        SET @sSqlText = N'SELECT TOP ' + CONVERT(NVARCHAR(10), @iTopCount)
-    ELSE
-        SET @sSqlText = N'SELECT '
-
--- ²éÑ¯³ÉÆ·²É¹ººÏÍ¬ĞÅÏ¢
+SET NOCOUNT ON;
+SET ANSI_NULLS ON;
+SET ANSI_WARNINGS ON;
+IF RTRIM(ISNULL(@sCondition, N'')) = N''
+    SELECT @sCondition = N'1=2';
+DECLARE @sSqlText AS NVARCHAR (MAX);
+IF @iTopCount > 0
+    SET @sSqlText = N'SELECT TOP ' + CONVERT (NVARCHAR (10), @iTopCount);
+ELSE
+    SET @sSqlText = N'SELECT ';
+-- æŸ¥è¯¢æˆå“é‡‡è´­åˆåŒä¿¡æ¯
 IF @iContractType = 1
-BEGIN
-	SELECT @sSqlText = @sSqlText  + 
-		N'B.uGUID,B.uGUID AS ummPurchaseContractDtlGUID, B.upbContractHdrGUID,B.usdOrderDtlGUID,A.upbProviderGUID,
+    BEGIN
+        SELECT @sSqlText = @sSqlText + N'B.uGUID,B.uGUID AS ummPurchaseContractDtlGUID, B.upbContractHdrGUID,B.usdOrderDtlGUID,A.upbProviderGUID,
 		B.ummMaterialGUID,A.sContractNo,B.iOrderNo,C.sProviderFullName as sProviderName,C.sProviderNo,
         A.dContractDate,A.sStatus,VC.sFollowerName, 
         B.sSampleMaterialNo,D.sMaterialName AS sMaterialNameSample ,
@@ -39,69 +34,65 @@ BEGIN
         CONVERT(DECIMAL(18,2),NULL) AS nLessQty,
         CONVERT(DECIMAL(18,2),0) AS nDropClothQty,
         B.dDeliveryDate,
-		B.sIsDeliveried, --ÊÇ·ñÍê³É
-        '
-
-	IF @bIsDisplayPriceInfo = 1
-		SELECT @sSqlText = @sSqlText + 
-        N'B.nAddAmount,B.nPrice,B.nAmount,A.sCurrency,A.nAdditionalAmount,'
-
-        SELECT @sSqlText = @sSqlText + 
-        N'	A.sReleaseMan,A.dReleaseDate,A.sAuditMan,A.tAuditTime,B.tUpdateTime,B.sUpdateMan,
+		B.sIsDeliveried, --æ˜¯å¦å®Œæˆ
+        ';
+        IF @bIsDisplayPriceInfo = 1
+            SELECT @sSqlText = @sSqlText + N'B.nAddAmount,B.nPrice,B.nAmount,A.sCurrency,A.nAdditionalAmount,';
+        SELECT @sSqlText = @sSqlText + N'	A.sReleaseMan,A.dReleaseDate,A.sAuditMan,A.tAuditTime,B.tUpdateTime,B.sUpdateMan,
 		b.sRemark,VB.sCompanyName,A.sRemark AS sHdrRemark
-		,CONVERT(DATE,NULL) AS N''×îĞÂ³ĞÅµÈÕÆÚ''
-		,CONVERT(INT,NULL) AS N''ÑÓÆÚÌìÊı''
+		,CONVERT(DATE,NULL) AS N''æœ€æ–°æ‰¿è¯ºæ—¥æœŸ''
+		,CONVERT(INT,NULL) AS N''å»¶æœŸå¤©æ•°''
 		,B.sProviderMaterialNo,D.sSellingState
-		,CONVERT(DECIMAL(9,2),0) AS nQualifiedQty	-- ¼ìÑéºÏ¸ñÁ¿
-		,CONVERT(DECIMAL(9,2),0) AS nJudgeQty		-- ´ıÅĞÊıÁ¿
-		,CONVERT(DECIMAL(9,2),0) AS nReturnQty		-- ÍË»õÊıÁ¿	
-		,CONVERT(DATETIME,0) AS dPreDeliveryDate	-- ³ĞÅµÈÕÆÚ
-		,CONVERT(DATETIME,0) AS dFactDeliveryDate	-- ¹¤³§Íê³ÉÈÕÆÚ
-		,CONVERT(DECIMAL(9,2),0) AS nFactDeliveryQty-- ¹¤³§Íê³ÉÊıÁ¿
-		,CONVERT(BIT,0) AS bIncludeSpecialOrder		-- ÊÇ·ñº¬ÌØÊâ¶©µ¥
-		,B.nRemainQty								--²É¹ºÊ£Óà¿É·ÖÅäÁ¿
-		,CONVERT(DECIMAL(9,2),0) AS nUnInspectQty	-- ´ı¼ìÑéÊıÁ¿	
-		,CONVERT(DECIMAL(9,2),0) AS nTransitQty		-- ÔÚÍ¾ÊıÁ¿	
+		,CONVERT(DECIMAL(9,2),0) AS nQualifiedQty	-- æ£€éªŒåˆæ ¼é‡
+		,CONVERT(DECIMAL(9,2),0) AS nJudgeQty		-- å¾…åˆ¤æ•°é‡
+		,CONVERT(DECIMAL(9,2),0) AS nReturnQty		-- é€€è´§æ•°é‡	
+		,CONVERT(DATETIME,0) AS dPreDeliveryDate	-- æ‰¿è¯ºæ—¥æœŸ
+		,CONVERT(DATETIME,0) AS dFactDeliveryDate	-- å·¥å‚å®Œæˆæ—¥æœŸ
+		,CONVERT(DECIMAL(9,2),0) AS nFactDeliveryQty-- å·¥å‚å®Œæˆæ•°é‡
+		,CONVERT(BIT,0) AS bIncludeSpecialOrder		-- æ˜¯å¦å«ç‰¹æ®Šè®¢å•
+		,B.nRemainQty								--é‡‡è´­å‰©ä½™å¯åˆ†é…é‡
+		,CONVERT(DECIMAL(9,2),0) AS nUnInspectQty	-- å¾…æ£€éªŒæ•°é‡	
+		,CONVERT(DECIMAL(9,2),0) AS nTransitQty		-- åœ¨é€”æ•°é‡	
 
-		,CONVERT(DECIMAL(9,2),0) AS nPeiAllQty		-- ·ÖÅä×ÜÊıÁ¿
-		,CONVERT(DECIMAL(9,2),0) AS nLessAllQty		-- Ê£Óà×ÜÊıÁ¿
+		,CONVERT(DECIMAL(9,2),0) AS nPeiAllQty		-- åˆ†é…æ€»æ•°é‡
+		,CONVERT(DECIMAL(9,2),0) AS nLessAllQty		-- å‰©ä½™æ€»æ•°é‡
 
 		,ISNULL(B.bB2BProductFinish,0) AS bB2BProductFinish
 		,ISNULL(B.bB2BOutFinish,0) AS bB2BOutFinish
-		,ISNULL(B.nB2BFinishQty,0) AS nB2BFinishQty,ISNULL(B.bSync,0) AS N''ÊÇ·ñÉÏ´«'',B.tSyncTime AS N''ÉÏ´«Ê±¼ä''		
+		,ISNULL(B.nB2BFinishQty,0) AS nB2BFinishQty,ISNULL(B.bSync,0) AS N''æ˜¯å¦ä¸Šä¼ '',B.tSyncTime AS N''ä¸Šä¼ æ—¶é—´''		
 		,B.sStatus AS sDtlStatus,A.dFirstAuditDate,d.sQualityInfo
 
-		--20220803Ìí¼Ó8¸ö×Ö¶Î
-		,CONVERT(DECIMAL(9,2),0) AS nUnFPQty	--²É¹ºÅä»õ´ı·¢Á¿
-		,CONVERT(DECIMAL(9,2),0) AS nTotalStockQty	 --×Ü¿â´æ
-		,CONVERT(DECIMAL(9,2),0) AS nUseStockQty	 --¿ÉÓÃ¿â´æ
-		,CONVERT(DECIMAL(18,2),0) AS nLotQty	         --¹¤³§Íê³ÉÊıÁ¿
-		,CONVERT(DATETIME,NULL) AS dGetSampledate  --¹¤³§Íê³ÉÈÕÆÚ
-		,CONVERT(NVARCHAR(50),NULL) AS sShipPlan        --·¢»õ¼Æ»®
-		,CONVERT(NVARCHAR(50),NULL) AS sConSource       --ºÏÍ¬À´Ô´
-		,B.sProductionSchedule      --Éú²ú½ø¶È
-		,B.tProductionScheduleTime   --Éú²ú½ø¶È¸üĞÂÊ±¼ä
+		--20220803æ·»åŠ 8ä¸ªå­—æ®µ
+		,CONVERT(DECIMAL(9,2),0) AS nUnFPQty	--é‡‡è´­é…è´§å¾…å‘é‡
+		,CONVERT(DECIMAL(9,2),0) AS nTotalStockQty	 --æ€»åº“å­˜
+		,CONVERT(DECIMAL(9,2),0) AS nUseStockQty	 --å¯ç”¨åº“å­˜
+		,CONVERT(DECIMAL(18,2),0) AS nLotQty	         --å·¥å‚å®Œæˆæ•°é‡
+		,CONVERT(DATETIME,NULL) AS dGetSampledate  --å·¥å‚å®Œæˆæ—¥æœŸ
+		,CONVERT(NVARCHAR(50),NULL) AS sShipPlan        --å‘è´§è®¡åˆ’
+		,CONVERT(NVARCHAR(50),NULL) AS sConSource       --åˆåŒæ¥æº
+		,B.sProductionSchedule      --ç”Ÿäº§è¿›åº¦
+		,B.tProductionScheduleTime   --ç”Ÿäº§è¿›åº¦æ›´æ–°æ—¶é—´
 
-		--20221021Ìí¼ÓÁ½¸ö×Ö¶Î
-		,CONVERT(DECIMAL(9,2),0) AS nUnFPQtyKW	--²É¹ºÅä»õ´ı·¢Á¿Îï¿Ø×Ü²Ö
-		,CONVERT(DECIMAL(9,2),0) AS nUnFPQtyHZ	--²É¹ºÅä»õ´ı·¢Á¿º¼Öİ²Ö
+		--20221021æ·»åŠ ä¸¤ä¸ªå­—æ®µ
+		,CONVERT(DECIMAL(9,2),0) AS nUnFPQtyKW	--é‡‡è´­é…è´§å¾…å‘é‡ç‰©æ§æ€»ä»“
+		,CONVERT(DECIMAL(9,2),0) AS nUnFPQtyHZ	--é‡‡è´­é…è´§å¾…å‘é‡æ­å·ä»“
 
-		--,CONVERT(BIT,0) AS bIsDeliveried	            --ÊÇ·ñ·Ö»õÍê³É
+		--,CONVERT(BIT,0) AS bIsDeliveried	            --æ˜¯å¦åˆ†è´§å®Œæˆ
 
-		--20230523Ìí¼Ó
-		,CONVERT(INT,0) AS iProductionCycle   --Éú²úÖÜÆÚ 
-		,CONVERT(DECIMAL(9,2),0) AS nVIPLessAllQty		-- VIPÊ£ÓàÁ¿
+		--20230523æ·»åŠ 
+		,CONVERT(INT,0) AS iProductionCycle   --ç”Ÿäº§å‘¨æœŸ 
+		,CONVERT(DECIMAL(9,2),0) AS nVIPLessAllQty		-- VIPå‰©ä½™é‡
 
-		--20230630Ìí¼Ó
-		,CONVERT(NVARCHAR(1000),NULL) AS sPriceRemark       --¹©Ó¦ÉÌ±¨¼ÛÖĞµÄ¼Û¸ñËµÃ÷
-		--20231009Ìí¼Ó
-		,CONVERT(NVARCHAR(1000),NULL) AS sTrackRemark       --²É¹º¶©µ¥¸ú×ÙĞÅÏ¢ÖĞµÄ×îĞÂ±¸×¢
+		--20230630æ·»åŠ 
+		,CONVERT(NVARCHAR(1000),NULL) AS sPriceRemark       --ä¾›åº”å•†æŠ¥ä»·ä¸­çš„ä»·æ ¼è¯´æ˜
+		--20231009æ·»åŠ 
+		,CONVERT(NVARCHAR(1000),NULL) AS sTrackRemark       --é‡‡è´­è®¢å•è·Ÿè¸ªä¿¡æ¯ä¸­çš„æœ€æ–°å¤‡æ³¨
 
-		--20240126Ìí¼Ó£¬²úÆ·µÈ¼¶
+		--20240126æ·»åŠ ï¼Œäº§å“ç­‰çº§
 		,CONVERT(NVARCHAR(1000),NULL) AS sProductGrade 
 
-		/*×¢ÊÍ²»ĞèÒªµÄ×Ö¶Î
-		,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,A.nAmount AS nTotalAmount--ÏÔÊ¾¼Û¸ñĞÅÏ¢×Ö¶Î
+		/*æ³¨é‡Šä¸éœ€è¦çš„å­—æ®µ
+		,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,A.nAmount AS nTotalAmount--æ˜¾ç¤ºä»·æ ¼ä¿¡æ¯å­—æ®µ
 		,A.sPkgRequest,D.sDescription,D.sComponent,A.sIncurMode,B.sOrderNo
 		,OT.dDeliveryDate AS dDeliveryDateOrder,A.nShortPercent,B.sWidth,VD.sFollowerGroupName
 		,A.iCompanyID,C.sProviderFullName,B.sConstruction,B.sProviderColorNo,A.sDestination
@@ -110,12 +101,12 @@ BEGIN
 		,CONVERT(DECIMAL(18,2),0) AS nDeliveriedAmount
 		,CONVERT(NVARCHAR(50),NULL) AS sDeliveryDesc
 		,A.sTradeMode,A.sBalanceType,B.sGMWT,CU.sCustomerName,B.iStepNo,D.sYarnInfo
-		,B.nPieces,A.sSignAddress,CONVERT(DECIMAL(9,2),0) AS nInQty-- ÒÑÈë¿âÁ¿
-		,B.sColorNo,CAST(0 AS BIT) AS bOnTimeDelivery	--ÊÇ·ñ°´Ê±½»»õ
+		,B.nPieces,A.sSignAddress,CONVERT(DECIMAL(9,2),0) AS nInQty-- å·²å…¥åº“é‡
+		,B.sColorNo,CAST(0 AS BIT) AS bOnTimeDelivery	--æ˜¯å¦æŒ‰æ—¶äº¤è´§
 		,CAST(0 AS BIT) AS bIsDeliveried,B.bIsLastPurchase,D.sMaterialNoFabric AS sMaterialNo
 		,D.sMaterialNameFabric AS sMaterialName,B.sMaterialLot,VV.sSalesName,VA.sSalesGroupName
 		,B.sColorName,A.nOverPercent,A.sTrafficMode,A.sFreightPayor,A.sQualityRequest
-		,CONVERT(DECIMAL(9,2),0) AS nQualityQty	-- ÖÊ¿ÛÃ×Êı	
+		,CONVERT(DECIMAL(9,2),0) AS nQualityQty	-- è´¨æ‰£ç±³æ•°	
 		,CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime
 		
 		*/
@@ -133,28 +124,24 @@ BEGIN
   LEFT JOIN dbo.pbCustomer AS CU WITH(NOLOCK) ON CU.uGUID = OD.upbCustomerGUID
   LEFT JOIN dbo.sdOrderDtl AS OT WITH(NOLOCK) ON OT.uGUID = B.usdOrderDtlGUID
   LEFT JOIN dbo.pbProvider DF WITH(NOLOCK) ON DF.sProviderName = A.sDestination
-  WHERE A.bUsable = 1 AND ( sContractType =''³ÉÆ·²¼²É¹ººÏÍ¬'' OR sContractType =''³ÉÆ·²¼Íâ¼Ó¹¤ºÏÍ¬'' ) 
-       AND (' + @sCondition + N') '
-
-
-
-	IF @sOrderByFields <> N''
-		SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields
-
-       SELECT @sSqlText = @sSqlText + N'                 
--- È¡²É¹ºÂä²¼ÊıÁ¿
+  WHERE A.bUsable = 1 AND ( sContractType =''æˆå“å¸ƒé‡‡è´­åˆåŒ'' OR sContractType =''æˆå“å¸ƒå¤–åŠ å·¥åˆåŒ'' ) 
+       AND (' + @sCondition + N') ';
+        IF @sOrderByFields <> N''
+            SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields;
+        SELECT @sSqlText = @sSqlText + N'                 
+-- å–é‡‡è´­è½å¸ƒæ•°é‡
 --UPDATE A SET nDropClothQty = B.nQty
 --FROM #tmpContract A
 --JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nQty) AS nQty
 --        FROM DBO.mmFabric A WITH(NOLOCK) 
 --        JOIN #tmpContract B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID 
---		WHERE A.sStatus=''ÒÑÂä²¼''
+--		WHERE A.sStatus=''å·²è½å¸ƒ''
 --        GROUP BY A.ummPurchaseContractDtlGUID
 --) AS B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 
 
- --È¡·ÖÅä×ÜÊıÁ¿
+ --å–åˆ†é…æ€»æ•°é‡
 UPDATE A SET nPeiAllQty = B.nPeiAllQty
 FROM #tmpContract A
 JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nQty) AS nPeiAllQty,SUM(A.nRemainQty) AS nLessAllQty
@@ -164,7 +151,7 @@ JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nQty) AS nPeiAllQty,SUM(A.nRemai
 ) AS B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 
- --È¡Ê£Óà×ÜÊıÁ¿
+ --å–å‰©ä½™æ€»æ•°é‡
 UPDATE A SET nLessAllQty=B.nLessAllQty
 FROM #tmpContract A
 JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nQty) AS nPeiAllQty,SUM(A.nRemainQty) AS nLessAllQty
@@ -175,7 +162,7 @@ JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nQty) AS nPeiAllQty,SUM(A.nRemai
 ) AS B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 
--- È¡ÔÚÍ¾µ½»õÊıÁ¿
+-- å–åœ¨é€”åˆ°è´§æ•°é‡
 UPDATE A SET nDropClothQty = M.nQty
 FROM #tmpContract A
 JOIN (SELECT B.ummPurchaseContractDtlGUID,SUM(B.nQty) AS nQty
@@ -185,7 +172,7 @@ JOIN (SELECT B.ummPurchaseContractDtlGUID,SUM(B.nQty) AS nQty
         GROUP BY B.ummPurchaseContractDtlGUID
 ) AS M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID 
 
---¸üĞÂÊÇ·ñº¬ÌØÊâ¶©µ¥
+--æ›´æ–°æ˜¯å¦å«ç‰¹æ®Šè®¢å•
 UPDATE #tmpContract SET bIncludeSpecialOrder = 1
 FROM #tmpContract A
 WHERE EXISTS(SELECT TOP 1 1 
@@ -193,7 +180,7 @@ WHERE EXISTS(SELECT TOP 1 1
              INNER JOIN dbo.sdOrderDistribution C (NOLOCK) ON C.usdOrderDtlGUID = B.uGUID
 			 WHERE C.ummPurchaseContractDtlGUID = A.uGUID AND ISNULL(B.bSpecialOrder,0) = 1)
 
--- ¸üĞÂ×îĞÂÒ»Ìõ³ĞÅµÈÕÆÚ¡¢¹¤³§Íê³ÉÈÕÆÚ¡¢¹¤³§Íê³ÉÊıÁ¿
+-- æ›´æ–°æœ€æ–°ä¸€æ¡æ‰¿è¯ºæ—¥æœŸã€å·¥å‚å®Œæˆæ—¥æœŸã€å·¥å‚å®Œæˆæ•°é‡
 UPDATE A SET dFactDeliveryDate = M.dFactDeliveryDate
 	,nFactDeliveryQty = M.nFactDeliveryQty
 	,dPreDeliveryDate = M.dPreDeliveryDate
@@ -203,7 +190,7 @@ LEFT JOIN (	SELECT ROW_NUMBER() OVER(PARTITION BY B.ummPurchaseContractDtlGUID O
 		FROM dbo.mmPurchaseContractTrackDtl B WITH(NOLOCK) 
 		) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID AND M.iIden = 1
 
-UPDATE A SET ×îĞÂ³ĞÅµÈÕÆÚ = C.dPreDeliveryDate,ÑÓÆÚÌìÊı = datediff(day,A.dDeliveryDate,C.dPreDeliveryDate)
+UPDATE A SET æœ€æ–°æ‰¿è¯ºæ—¥æœŸ = C.dPreDeliveryDate,å»¶æœŸå¤©æ•° = datediff(day,A.dDeliveryDate,C.dPreDeliveryDate)
 FROM dbo.#tmpContract A
 INNER JOIN (SELECT MAX(B.dPreDeliveryDate) AS dPreDeliveryDate,B.ummPurchaseContractDtlGUID 
             FROM dbo.mmPurchaseContractTrackDtl B (NOLOCK)
@@ -219,86 +206,86 @@ FROM dbo.mmFabric B (NOLOCK)
 WHERE B.ummPurchaseContractDtlGUID IN (SELECT DISTINCT ummPurchaseContractDtlGUID FROM #tmpContract)
 
 			
--- ¸üĞÂÎ´¼ìÑéÊıÁ¿
+-- æ›´æ–°æœªæ£€éªŒæ•°é‡
 UPDATE A SET nUnInspectQty = M.nQty
 FROM #tmpContract A
 JOIN (SELECT SUM(ISNULL(nQty,0)) AS nQty,ummPurchaseContractDtlGUID
 	FROM #mmFabric 
-	WHERE sStatus=''ÒÑÂä²¼'' AND bCardFinished=0
+	WHERE sStatus=''å·²è½å¸ƒ'' AND bCardFinished=0
 	GROUP BY ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
--- ¸üĞÂ¼ìÑéºÏ¸ñÁ¿
+-- æ›´æ–°æ£€éªŒåˆæ ¼é‡
 UPDATE A SET nQualifiedQty = M.nQty 
 FROM #tmpContract A
 JOIN (SELECT SUM(ISNULL(nAcqty,0)) AS nQty,ummPurchaseContractDtlGUID
 	FROM #mmFabric  
-	WHERE sInspectStatus IN (''ÔÊÊÕ'',''ÔİÊÕ'',''Ãâ¼ì'') AND sStatus <> N''ÒÑÂä²¼''
-	AND ummStoreInTypeGUID <> N''5D7042FC-6957-444E-8EC8-9CB10189C688'' --ÅÅ³ıÏúÊÛÍË»õµÄÊı¾İ
+	WHERE sInspectStatus IN (''å…æ”¶'',''æš‚æ”¶'',''å…æ£€'') AND sStatus <> N''å·²è½å¸ƒ''
+	AND ummStoreInTypeGUID <> N''5D7042FC-6957-444E-8EC8-9CB10189C688'' --æ’é™¤é”€å”®é€€è´§çš„æ•°æ®
 	GROUP BY ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID	
 
 
--- ¸üĞÂ´ıÅĞÁ¿
+-- æ›´æ–°å¾…åˆ¤é‡
 UPDATE A SET nJudgeQty = M.nQty
 FROM #tmpContract A
 JOIN (SELECT SUM(nQty) AS nQty,ummPurchaseContractDtlGUID
 	FROM #mmFabric	
-	WHERE sInspectStatus=''´ıÅĞ''
+	WHERE sInspectStatus=''å¾…åˆ¤''
 	GROUP BY ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
--- ¸üĞÂÍË»õÊıÁ¿		
+-- æ›´æ–°é€€è´§æ•°é‡		
 UPDATE A SET nReturnQty = M.nQty
 FROM #tmpContract A
 JOIN (SELECT SUM(nQty) AS nQty,ummPurchaseContractDtlGUID
 	FROM #mmFabric
-	WHERE sInspectStatus=''ÍË»õ''
+	WHERE sInspectStatus=''é€€è´§''
 	GROUP BY ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 DROP TABLE #mmFabric	
 
----- ¸üĞÂÎ´¼ìÑéÊıÁ¿
+---- æ›´æ–°æœªæ£€éªŒæ•°é‡
 --UPDATE A SET nUnInspectQty = M.nQty
 --FROM #tmpContract A
 --JOIN (SELECT SUM(B.nQty) AS nQty,A.ummPurchaseContractDtlGUID
 --	FROM #tmpContract A
 --	JOIN dbo.mmFabric B (NOLOCK) ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
---	WHERE B.sStatus=''ÒÑÂä²¼'' AND B.bCardFinished=0
+--	WHERE B.sStatus=''å·²è½å¸ƒ'' AND B.bCardFinished=0
 --	GROUP BY A.ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
----- ¸üĞÂ¼ìÑéºÏ¸ñÁ¿
+---- æ›´æ–°æ£€éªŒåˆæ ¼é‡
 --UPDATE A SET nQualifiedQty = M.nQty  --,nQualityQty = M.nQualityQty
 --FROM #tmpContract A
 --JOIN (SELECT SUM(B.nAcqty) AS nQty,SUM(B.nQualityQty) AS nQualityQty ,A.ummPurchaseContractDtlGUID
 --	FROM #tmpContract A
 --	JOIN dbo.mmFabric B (NOLOCK) ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
---	WHERE B.sInspectStatus IN (''ÔÊÊÕ'',''ÔİÊÕ'',''Ãâ¼ì'') AND B.sStatus <> N''ÒÑÂä²¼''
---	AND B.ummStoreInTypeGUID <> N''5D7042FC-6957-444E-8EC8-9CB10189C688'' --ÅÅ³ıÏúÊÛÍË»õµÄÊı¾İ
+--	WHERE B.sInspectStatus IN (''å…æ”¶'',''æš‚æ”¶'',''å…æ£€'') AND B.sStatus <> N''å·²è½å¸ƒ''
+--	AND B.ummStoreInTypeGUID <> N''5D7042FC-6957-444E-8EC8-9CB10189C688'' --æ’é™¤é”€å”®é€€è´§çš„æ•°æ®
 --	GROUP BY A.ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID	
 
----- ¸üĞÂ´ıÅĞÁ¿
+---- æ›´æ–°å¾…åˆ¤é‡
 --UPDATE A SET nJudgeQty = M.nQty
 --FROM #tmpContract A
 --JOIN (SELECT SUM(B.nQty) AS nQty,A.ummPurchaseContractDtlGUID
 --	FROM #tmpContract A
 --	JOIN dbo.mmFabric B (NOLOCK) ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
---	WHERE B.sInspectStatus=''´ıÅĞ''
+--	WHERE B.sInspectStatus=''å¾…åˆ¤''
 --	GROUP BY A.ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
----- ¸üĞÂÒÑÈë¿âÁ¿
+---- æ›´æ–°å·²å…¥åº“é‡
 --UPDATE A SET nInQty = M.nQty
 --FROM #tmpContract A
 --JOIN (SELECT SUM(B.nQty) AS nQty,A.ummPurchaseContractDtlGUID
 --	FROM #tmpContract A
 --	JOIN dbo.mmFabric B (NOLOCK) ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
---	WHERE B.sStatus=''ÒÑËÍ²¼''
+--	WHERE B.sStatus=''å·²é€å¸ƒ''
 --	GROUP BY A.ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
----- ¸üĞÂÍË»õÊıÁ¿		
+---- æ›´æ–°é€€è´§æ•°é‡		
 --UPDATE A SET nReturnQty = M.nQty
 --FROM #tmpContract A
 --JOIN (SELECT SUM(B.nQty) AS nQty,A.ummPurchaseContractDtlGUID
 --	FROM #tmpContract A
 --	JOIN dbo.mmFabric B (NOLOCK) ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
---	WHERE B.sInspectStatus=''ÍË»õ''
+--	WHERE B.sInspectStatus=''é€€è´§''
 --	GROUP BY A.ummPurchaseContractDtlGUID) M ON M.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 UPDATE #tmpContract SET nRemainQty = A.nQty - ISNULL(C.nQty,0) - ISNULL(E.nRemainQty,0) - ISNULL(H.nQty,0)
@@ -319,13 +306,13 @@ LEFT JOIN (SELECT G.ummPurchaseContractDtlGUID,SUM(F.nQty) AS nQty
 		   GROUP BY G.ummPurchaseContractDtlGUID) H ON H.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 UPDATE #tmpContract SET nRemainQty = 0 WHERE nRemainQty < 0
-'
-END
-        
--- ²éÑ¯Å÷²¼²É¹ººÏÍ¬ĞÅÏ¢
-ELSE IF @iContractType = 0
-BEGIN
-	SELECT @sSqlText = @sSqlText + N'                
+';
+    END
+ELSE
+    -- æŸ¥è¯¢å¯å¸ƒé‡‡è´­åˆåŒä¿¡æ¯
+    IF @iContractType = 0
+        BEGIN
+            SELECT @sSqlText = @sSqlText + N'                
        B.uGUID, B.uGUID AS ummPurchaseContractDtlGUID,
        B.upbContractHdrGUID,B.usdOrderDtlGUID,A.upbProviderGUID,B.ummMaterialGUID,
        A.sContractNo,B.iOrderNo, C.sProviderFullName as sProviderName,C.sProviderFullName,CU.sCustomerName,A.dContractDate, A.sStatus,
@@ -336,20 +323,17 @@ BEGIN
 	  --CONVERT(DECIMAL(18,2),0) AS nDeliveriedAmount,
        CONVERT(DECIMAL(18,2),NULL) AS nLessQty,
        CONVERT(DECIMAL(18,2),0) AS nDropClothQty,
-       --CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--×îºóÈë¿âÈÕÆÚ
-       --CAST(0 AS BIT) AS bOnTimeDelivery,	--ÊÇ·ñ°´Ê±½»»õ
+       --CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--æœ€åå…¥åº“æ—¥æœŸ
+       --CAST(0 AS BIT) AS bOnTimeDelivery,	--æ˜¯å¦æŒ‰æ—¶äº¤è´§
        OD.nQty AS nQtyOrder,
        --CAST(0 AS BIT) AS bIsDeliveried,
        --CONVERT(NVARCHAR(50),NULL) AS sDeliveryDesc,
-       B.dDeliveryDate, '
-       
-	IF @bIsDisplayPriceInfo = 1
-		SELECT @sSqlText = @sSqlText + 
-		N'B.nPrice,B.nCheckPrice,
+       B.dDeliveryDate, ';
+            IF @bIsDisplayPriceInfo = 1
+                SELECT @sSqlText = @sSqlText + N'B.nPrice,B.nCheckPrice,
 		CAST( CASE WHEN B.bIsCheck = 0 OR ISNULL(B.bIsCheck,'''') = '''' THEN 0 ELSE B.bIsCheck END AS BIT) AS bIsCheck,
-		B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,'
-
-		SELECT @sSqlText = @sSqlText + N'                  
+		B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,';
+            SELECT @sSqlText = @sSqlText + N'                  
 		B.sWidth,B.sGMWT,A.sBalanceType,A.sIncurMode,A.sQualityRequest,A.sPkgRequest,A.sDestination,
 		DF.sAddress AS sDestinationAddr,DF.sLinkman AS sDestinationsLinkman,
 		ISNULL(DF.sTelephone,DF.sTelephone2) AS sDestinationTelephone,B.bIsLastPurchase,B.iStepNo,A.sReleaseMan,
@@ -368,16 +352,16 @@ BEGIN
   LEFT JOIN dbo.sdOrderHdr AS OD WITH(NOLOCK) ON OD.sOrderNo = B.sOrderNo
   LEFT JOIN dbo.pbCustomer AS CU WITH(NOLOCK) ON CU.uGUID = OD.upbCustomerGUID
   LEFT JOIN dbo.pbProvider DF WITH(NOLOCK) ON DF.sProviderName = A.sDestination
-  WHERE A.bUsable = 1 AND sContractType =''Å÷²¼²É¹ººÏÍ¬''
-       AND (' + @sCondition + N') '
-
-	IF @sOrderByFields <> N''
-		SELECT @sSqlText = @sSqlText + N' ORDER BY '  + @sOrderByFields                        
-END
--- ²éÑ¯Ô­É´²É¹ººÏÍ¬ĞÅÏ¢
-ELSE IF @iContractType = 2
-BEGIN
-	SELECT @sSqlText = @sSqlText + N'                        
+  WHERE A.bUsable = 1 AND sContractType =''å¯å¸ƒé‡‡è´­åˆåŒ''
+       AND (' + @sCondition + N') ';
+            IF @sOrderByFields <> N''
+                SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields;
+        END
+    ELSE
+        -- æŸ¥è¯¢åŸçº±é‡‡è´­åˆåŒä¿¡æ¯
+        IF @iContractType = 2
+            BEGIN
+                SELECT @sSqlText = @sSqlText + N'                        
        B.uGUID, B.uGUID AS ummPurchaseContractDtlGUID, B.upbContractHdrGUID,B.usdOrderDtlGUID,A.upbProviderGUID,B.ummMaterialGUID,
        A.sContractNo,B.iOrderNo, C.sProviderFullName as sProviderName,C.sProviderFullName,A.dContractDate,A.sStatus, B.sOrderNo,VV.sSalesName,VA.sSalesGroupName,
        VC.sFollowerName, VD.sFollowerGroupName, D.sMaterialNo,D.sMaterialName,B.nQty,B.sUnit, B.nPieces,
@@ -388,15 +372,13 @@ BEGIN
 	   CONVERT(DECIMAL(18,2),0) AS nDropClothQty,
        --CAST(0 AS BIT) AS bIsDeliveried,
        --CONVERT(NVARCHAR(50),NULL) AS sDeliveryDesc,
-       --CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--×îºóÈë¿âÈÕÆÚ
-       --CAST(0 AS BIT) AS bOnTimeDelivery,	--ÊÇ·ñ°´Ê±½»»õ
-       B.dDeliveryDate, B.sMaterialLot,'
-
-	IF @bIsDisplayPriceInfo = 1
-		SELECT @sSqlText = @sSqlText + 
-		N'B.nPrice,B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,
-		A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,'
-    SELECT @sSqlText = @sSqlText + N'                      
+       --CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--æœ€åå…¥åº“æ—¥æœŸ
+       --CAST(0 AS BIT) AS bOnTimeDelivery,	--æ˜¯å¦æŒ‰æ—¶äº¤è´§
+       B.dDeliveryDate, B.sMaterialLot,';
+                IF @bIsDisplayPriceInfo = 1
+                    SELECT @sSqlText = @sSqlText + N'B.nPrice,B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,
+		A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,';
+                SELECT @sSqlText = @sSqlText + N'                      
        A.sBalanceType,A.sTradeMode,A.sTrafficMode,A.sIncurMode,
        A.sFreightPayor,A.sQualityRequest,A.sPkgRequest,
        A.sDestination,DF.sAddress AS sDestinationAddr,DF.sLinkman AS sDestinationsLinkman,
@@ -420,16 +402,16 @@ BEGIN
   LEFT JOIN dbo.pbCustomer VE WITH(NOLOCK) ON VE.uGUID = E.upbCustomerGUID
   LEFT JOIN dbo.mmMaterial VF WITH(NOLOCK) ON VF.uGUID = E.ummMaterialGUID
   LEFT JOIN dbo.pbProvider DF WITH(NOLOCK) ON DF.sProviderName = A.sDestination
-  WHERE A.bUsable = 1 AND sContractType =''Ô­É´²É¹ººÏÍ¬''
-       AND (' + @sCondition + N') '
-
-	IF @sOrderByFields <> N''
-		SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields                                
-END
--- ²éÑ¯É«É´²É¹ººÏÍ¬ĞÅÏ¢
-ELSE IF @iContractType = 3
-BEGIN
-	SELECT @sSqlText = @sSqlText + N'                      
+  WHERE A.bUsable = 1 AND sContractType =''åŸçº±é‡‡è´­åˆåŒ''
+       AND (' + @sCondition + N') ';
+                IF @sOrderByFields <> N''
+                    SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields;
+            END
+        ELSE
+            -- æŸ¥è¯¢è‰²çº±é‡‡è´­åˆåŒä¿¡æ¯
+            IF @iContractType = 3
+                BEGIN
+                    SELECT @sSqlText = @sSqlText + N'                      
 	B.uGUID, B.uGUID AS ummPurchaseContractDtlGUID, B.upbContractHdrGUID,B.usdOrderDtlGUID,A.upbProviderGUID,B.ummMaterialGUID,
 	A.sContractNo,B.iOrderNo, C.sProviderFullName as sProviderName,C.sProviderFullName,A.dContractDate,A.sStatus, B.sOrderNo,VV.sSalesName,VA.sSalesGroupName,
 	VC.sFollowerName, VD.sFollowerGroupName, D.sMaterialNo,D.sMaterialName,B.sColorNo,B.sColorName,B.nQty,B.sUnit, B.nPieces,
@@ -440,16 +422,13 @@ BEGIN
 	VERT(DECIMAL(18,2),0) AS nDropClothQty,
 	--CAST(0 AS BIT) AS bIsDeliveried,
 	--CONVERT(NVARCHAR(50),NULL) AS sDeliveryDesc,
-	--CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--×îºóÈë¿âÈÕÆÚ
-	--CAST(0 AS BIT) AS bOnTimeDelivery,	--ÊÇ·ñ°´Ê±½»»õ
-	B.dDeliveryDate, B.sMaterialLot, B.sConstruction, B.sWidth,B.sGMWT,'
-
-	IF @bIsDisplayPriceInfo = 1
-		SELECT @sSqlText = @sSqlText + 
-		N'B.nPrice,B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,
-		A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,'
-
-	SELECT @sSqlText = @sSqlText + N'                         
+	--CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--æœ€åå…¥åº“æ—¥æœŸ
+	--CAST(0 AS BIT) AS bOnTimeDelivery,	--æ˜¯å¦æŒ‰æ—¶äº¤è´§
+	B.dDeliveryDate, B.sMaterialLot, B.sConstruction, B.sWidth,B.sGMWT,';
+                    IF @bIsDisplayPriceInfo = 1
+                        SELECT @sSqlText = @sSqlText + N'B.nPrice,B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,
+		A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,';
+                    SELECT @sSqlText = @sSqlText + N'                         
        A.sBalanceType,A.sTradeMode,A.sTrafficMode,A.sIncurMode,
        A.sFreightPayor,A.sQualityRequest,A.sPkgRequest,
        A.sDestination,DF.sAddress AS sDestinationAddr,DF.sLinkman AS sDestinationsLinkman,
@@ -468,17 +447,15 @@ BEGIN
   LEFT JOIN dbo.pbFollower AS VC (NOLOCK) ON VC.uGUID = A.upbFollowerGUID AND VC.bUsable = 1   
   LEFT JOIN dbo.pbFollowerGroup AS VD WITH(NOLOCK) ON VD.uGUID = VC.upbFollowerGroupGUID AND VD.bUsable = 1
   LEFT JOIN dbo.pbProvider DF WITH(NOLOCK) ON DF.sProviderName = A.sDestination  
-  WHERE A.bUsable = 1 AND sContractType =''É«É´²É¹ººÏÍ¬''
-       AND (' + @sCondition + N') '
-
-IF @sOrderByFields <> N''
-	SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields  
-                                    
-END
--- ²»Ö¸¶¨ºÏÍ¬ÀàĞÍ
-ELSE
-BEGIN
-SELECT @sSqlText = @sSqlText + N'                             
+  WHERE A.bUsable = 1 AND sContractType =''è‰²çº±é‡‡è´­åˆåŒ''
+       AND (' + @sCondition + N') ';
+                    IF @sOrderByFields <> N''
+                        SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields;
+                END
+            ELSE
+                -- ä¸æŒ‡å®šåˆåŒç±»å‹
+                BEGIN
+                    SELECT @sSqlText = @sSqlText + N'                             
 		B.uGUID, B.uGUID AS ummPurchaseContractDtlGUID,B.upbContractHdrGUID,B.usdOrderDtlGUID,A.upbProviderGUID,B.ummMaterialGUID,
 		A.sContractNo,B.iOrderNo, C.sProviderFullName as sProviderName,C.sProviderFullName,C.sProviderNo,A.dContractDate, A.sStatus,			
 		B.sOrderNo,VV.sSalesName,VA.sSalesGroupName,
@@ -493,17 +470,14 @@ SELECT @sSqlText = @sSqlText + N'
 		B.dDeliveryDate, 
 		--CAST(0 AS BIT) AS bIsDeliveried,
 		--CONVERT(NVARCHAR(50),NULL) AS sDeliveryDesc,
-		--CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--×îºóÈë¿âÈÕÆÚ
-		--CAST(0 AS BIT) AS bOnTimeDelivery,	--ÊÇ·ñ°´Ê±½»»õ
+		--CONVERT(SMALLDATETIME,NULL) AS dLastStoreInTime,	--æœ€åå…¥åº“æ—¥æœŸ
+		--CAST(0 AS BIT) AS bOnTimeDelivery,	--æ˜¯å¦æŒ‰æ—¶äº¤è´§
 		B.sMaterialLot, D.sComponent,B.sConstruction, ISNULL(D.sYarnInfo,E.sYarnInfo) AS sYarnInfo,B.sWidth,B.sGMWT,
-		D.sDescription,'
-
-	IF @bIsDisplayPriceInfo = 1
-		SELECT @sSqlText = @sSqlText + 
-		N'B.nPrice,B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,
-		A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,'
-
-	SELECT @sSqlText = @sSqlText + N'                         
+		D.sDescription,';
+                    IF @bIsDisplayPriceInfo = 1
+                        SELECT @sSqlText = @sSqlText + N'B.nPrice,B.nAmount,B.nAddAmount,A.nAmount AS nTotalAmount,
+		A.nAdditionalAmount,A.sCurrency,A.nExchangeRate,B.bIncludeTax,A.nTaxRate,';
+                    SELECT @sSqlText = @sSqlText + N'                         
        A.sBalanceType,A.sTradeMode,A.sTrafficMode,A.sIncurMode,
        A.sFreightPayor,A.sQualityRequest,A.sPkgRequest,
        A.sDestination,DF.sAddress AS sDestinationAddr,DF.sLinkman AS sDestinationsLinkman,
@@ -522,29 +496,26 @@ SELECT @sSqlText = @sSqlText + N'
   LEFT JOIN dbo.pbFollower AS VC (NOLOCK) ON VC.uGUID = A.upbFollowerGUID AND VC.bUsable = 1  
   LEFT JOIN dbo.pbFollowerGroup AS VD WITH(NOLOCK) ON VD.uGUID = VC.upbFollowerGroupGUID AND VD.bUsable = 1
   LEFT JOIN dbo.pbProvider DF WITH(NOLOCK) ON DF.sProviderName = A.sDestination  
-  WHERE A.bUsable = 1 AND (' + @sCondition + N') '
-
-	IF @sOrderByFields <> N''
-		SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields                                    
-END
-
-----¸üĞÂ½»»õ½ğ¶î=ÒÑ½»»õÊıÁ¿*µ¥¼Û
+  WHERE A.bUsable = 1 AND (' + @sCondition + N') ';
+                    IF @sOrderByFields <> N''
+                        SELECT @sSqlText = @sSqlText + N' ORDER BY ' + @sOrderByFields;
+                END
+----æ›´æ–°äº¤è´§é‡‘é¢=å·²äº¤è´§æ•°é‡*å•ä»·
 --IF @bIsDisplayPriceInfo = 1 
 --	SELECT @sSqlText = @sSqlText + N'
 --	UPDATE #tmpContract SET nDeliveriedAmount = ISNULL(nDeliveriedQty,0) * ISNULL(nPrice,0)'
-
 SELECT @sSqlText = @sSqlText + N'
----- È¡²É¹ºÂä²¼ÊıÁ¿            
+---- å–é‡‡è´­è½å¸ƒæ•°é‡            
 --UPDATE A SET nDropClothQty = B.nQty
 --FROM #tmpContract A
 --JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nQty) AS nQty
 --		FROM DBO.mmFabric A WITH(NOLOCK) 
 --		JOIN #tmpContract B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID 
---        WHERE A.sStatus=''ÒÑÂä²¼''
+--        WHERE A.sStatus=''å·²è½å¸ƒ''
 --        GROUP BY A.ummPurchaseContractDtlGUID
 --) AS B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
----- ¸üĞÂµ½»õÊıÁ¿
+---- æ›´æ–°åˆ°è´§æ•°é‡
 --UPDATE A SET A.nDeliveriedQty = B.nInQty
 --FROM #tmpContract A
 --JOIN (SELECT ummPurchaseContractDtlGUID,SUM(nInQty) AS nInQty
@@ -569,7 +540,7 @@ SELECT @sSqlText = @sSqlText + N'
 --	) AS M GROUP BY ummPurchaseContractDtlGUID
 --) AS B ON A.uGUID = B.ummPurchaseContractDtlGUID 
 	
-----¸üĞÂ×îºóÈë¿âÈÕÆÚ
+----æ›´æ–°æœ€åå…¥åº“æ—¥æœŸ
 --UPDATE A
 --SET	dLastStoreInTime=B.tStoreInTime
 --FROM #tmpContract A
@@ -579,28 +550,28 @@ SELECT @sSqlText = @sSqlText + N'
 --	GROUP BY B1.ummPurchaseContractDtlGUID
 --	)B ON  B.ummPurchaseContractDtlGUID=A.uGUID
     
--- ¸üĞÂÇ·Êı
+-- æ›´æ–°æ¬ æ•°
 UPDATE #tmpContract 
 SET nLessQty = nQty - nQualifiedQty
 	--,nInQty = nQualifiedQty + nReturnQty
 
----- ¸üĞÂÊÇ·ñµ½»õÍê³É
+---- æ›´æ–°æ˜¯å¦åˆ°è´§å®Œæˆ
 --UPDATE A
 --SET bIsDeliveried = CASE WHEN nDeliveriedQty>= nQty * (1- ISNULL(nShortPercent,0)/100) THEN 1 ELSE 0 END
 --FROM #tmpContract A
 
 --UPDATE #tmpContract 
---SET sDeliveryDesc = CASE WHEN nDeliveriedQty > nQty * (1+ ISNULL(nOverPercent,0)/100) THEN N''½»»õ³¬³öºÏÍ¬ÊıÁ¿''
---WHEN bIsDeliveried = 1 THEN N''½»»õÊıÁ¿Õı³£''
---WHEN nDeliveriedQty >0 THEN N''½»»õÎ´Íê³É''
---ELSE N''Î´½»»õ'' END
+--SET sDeliveryDesc = CASE WHEN nDeliveriedQty > nQty * (1+ ISNULL(nOverPercent,0)/100) THEN N''äº¤è´§è¶…å‡ºåˆåŒæ•°é‡''
+--WHEN bIsDeliveried = 1 THEN N''äº¤è´§æ•°é‡æ­£å¸¸''
+--WHEN nDeliveriedQty >0 THEN N''äº¤è´§æœªå®Œæˆ''
+--ELSE N''æœªäº¤è´§'' END
     
----- ¸üĞÂÊÇ·ñ°´Ê±½»»õ
+---- æ›´æ–°æ˜¯å¦æŒ‰æ—¶äº¤è´§
 --UPDATE #tmpContract 
 --SET bOnTimeDelivery = CASE WHEN (dLastStoreInTime<= dDeliveryDate) THEN 1 ELSE 0 END  
 --WHERE bIsDeliveried = 1
 
--- ¸üĞÂ²É¹ºÅä»õ´ı·¢Á¿
+-- æ›´æ–°é‡‡è´­é…è´§å¾…å‘é‡
 --UPDATE A 
 --SET nUnFPQty = B.nPHDQty - C.nFHQty 
 --FROM #tmpContract A
@@ -628,7 +599,7 @@ LEFT JOIN (SELECT SUM(C.nQty) AS nFHQty,A.ummPurchaseContractDtlGUID
 	  GROUP BY A.ummPurchaseContractDtlGUID ) C ON C.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 
---Îï¿Ø×Ü²Ö
+--ç‰©æ§æ€»ä»“
 UPDATE A 
 SET nUnFPQtyKW = isnull(B.nPHDQty,0) - isnull(C.nFHQty,0) 
 FROM #tmpContract A
@@ -636,18 +607,18 @@ LEFT JOIN (SELECT SUM(A.nQty) as nPHDQty,A.ummPurchaseContractDtlGUID
 	  FROM dbo.sdOrderDistribution A WITH(NOLOCK)
       INNER JOIN dbo.sdOrderDtl B WITH(NOLOCK) ON B.uGUID = A.usdOrderDtlGUID
       INNER JOIN dbo.sdOrderHdr C WITH(NOLOCK) ON C.uGUID = B.usdOrderHdrGUID
-      WHERE C.sOrderType <> N''C '' and B.sArea = ''Îï¿Ø×Ü²Ö''
+      WHERE C.sOrderType <> N''C '' and B.sArea = ''ç‰©æ§æ€»ä»“''
       GROUP BY A.ummPurchaseContractDtlGUID,C.sOrderType) B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 LEFT JOIN (SELECT SUM(C.nQty) AS nFHQty,A.ummPurchaseContractDtlGUID
       FROM mmDeliveryDistribution C WITH(NOLOCK)
       JOIN dbo.sdOrderDistribution A WITH(NOLOCK) ON A.uGUID = C.usdOrderDistributionGUID
 	  JOIN dbo.sdOrderDtl D WITH(NOLOCK) ON D.uGUID = A.usdOrderDtlGUID 
-	  WHERE D.sArea = ''Îï¿Ø×Ü²Ö'' 
+	  WHERE D.sArea = ''ç‰©æ§æ€»ä»“'' 
 	  GROUP BY A.ummPurchaseContractDtlGUID ) C ON C.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 
---º¼Öİ²Ö
+--æ­å·ä»“
 UPDATE A 
 SET nUnFPQtyHZ = isnull(B.nPHDQty,0) - isnull(C.nFHQty,0) 
 FROM #tmpContract A
@@ -655,19 +626,19 @@ LEFT JOIN (SELECT SUM(A.nQty) as nPHDQty,A.ummPurchaseContractDtlGUID
 	  FROM dbo.sdOrderDistribution A WITH(NOLOCK)
       INNER JOIN dbo.sdOrderDtl B WITH(NOLOCK) ON B.uGUID = A.usdOrderDtlGUID
       INNER JOIN dbo.sdOrderHdr C WITH(NOLOCK) ON C.uGUID = B.usdOrderHdrGUID
-      WHERE C.sOrderType <> N''C '' and B.sArea = ''º¼Öİ²Ö''
+      WHERE C.sOrderType <> N''C '' and B.sArea = ''æ­å·ä»“''
       GROUP BY A.ummPurchaseContractDtlGUID,C.sOrderType) B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 LEFT JOIN (SELECT SUM(C.nQty) AS nFHQty,A.ummPurchaseContractDtlGUID
       FROM mmDeliveryDistribution C WITH(NOLOCK)
       JOIN dbo.sdOrderDistribution A WITH(NOLOCK) ON A.uGUID = C.usdOrderDistributionGUID
 	  JOIN dbo.sdOrderDtl D WITH(NOLOCK) ON D.uGUID = A.usdOrderDtlGUID 
-	  WHERE D.sArea = ''º¼Öİ²Ö''  
+	  WHERE D.sArea = ''æ­å·ä»“''  
 	  GROUP BY A.ummPurchaseContractDtlGUID ) C ON C.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 
 
--- ¸üĞÂ×Ü¿â´æ
+-- æ›´æ–°æ€»åº“å­˜
 UPDATE A 
 SET nTotalStockQty = B.nTotalStockQty 
 FROM #tmpContract A
@@ -677,33 +648,33 @@ JOIN (SELECT SUM(a.nStockQty) AS nTotalStockQty ,a.sSampleMaterialNo
 	  GROUP BY a.sSampleMaterialNo ) B ON B.sSampleMaterialNo = A.sSampleMaterialNo
 
 
--- ¸üĞÂ¿ÉÓÃ¿â´æ
+-- æ›´æ–°å¯ç”¨åº“å­˜
 UPDATE A 
 SET nUseStockQty = B.nUseStockQty 
 FROM #tmpContract A
 JOIN (SELECT SUM(dbo.fnpbGetRealStock(A.ummInDtlGUID))  AS nUseStockQty ,a.sSampleMaterialNo
       FROM dbo.vwmmInStore a
-      WHERE a.nStockQty > 0  AND  a.sArea in (''Îï¿Ø×Ü²Ö'',''º¼Öİ²Ö'' )
+      WHERE a.nStockQty > 0  AND  a.sArea in (''ç‰©æ§æ€»ä»“'',''æ­å·ä»“'' )
 	  GROUP BY a.sSampleMaterialNo ) B ON B.sSampleMaterialNo = A.sSampleMaterialNo
 
 
--- ¹¤³§Íê³ÉÊıÁ¿
+-- å·¥å‚å®Œæˆæ•°é‡
 UPDATE A 
 SET nLotQty = B.nLotQty ,dGetSampledate = B.dGetSampledate, sShipPlan = B.sShipPlan
 FROM #tmpContract A
 JOIN (SELECT SUM(isnull(nLotQty,0)) AS nLotQty ,MAX(dGetSampledate) AS dGetSampledate ,MAX(sShipPlan) AS  sShipPlan
        ,A2.sContractNo,A2.sSampleMaterialNo
       FROM  [ZhidaLog].[dbo].[Zhida_InspectionRecord] A2
-      where  sCheckResult IN (''¶şµÈ'',''Ò»µÈ'')
+      where  sCheckResult IN (''äºŒç­‰'',''ä¸€ç­‰'')
 	  GROUP BY A2.sContractNo,A2.sSampleMaterialNo
       ) B ON B.sContractNo = A.sContractNo AND B.sSampleMaterialNo=A.sSampleMaterialNo
 
 
--- ¸üĞÂºÏÍ¬À´Ô´
+-- æ›´æ–°åˆåŒæ¥æº
 UPDATE A 
 SET sConSource = B.sConSource 
 FROM #tmpContract A
-JOIN (SELECT ISNULL(A2.sFromType,''»·Ë¼ERP'') AS sConSource,A2.sContractNo
+JOIN (SELECT ISNULL(A2.sFromType,''ç¯æ€ERP'') AS sConSource,A2.sContractNo
       FROM dbo.pbContractHdr A2  WITH(NOLOCK) 
       WHERE EXISTS(SELECT TOP 1 1 FROM #tmpContract A1 WHERE A1.sContractNo=A2.sContractNo )
 	  ) B ON B.sContractNo = A.sContractNo
@@ -713,32 +684,32 @@ JOIN (SELECT ISNULL(A2.sFromType,''»·Ë¼ERP'') AS sConSource,A2.sContractNo
 
 
 
-----¸üĞÂ²É¹ººÏÍ¬Ã÷Ï¸×´Ì¬
+----æ›´æ–°é‡‡è´­åˆåŒæ˜ç»†çŠ¶æ€
 UPDATE B 
-SET sStatus = ''Íê³É'' 
+SET sStatus = ''å®Œæˆ'' 
 FROM #tmpContract A
 JOIN dbo.mmPurchaseContractDtl B WITH(NOLOCK) ON B.uGUID =A.ummPurchaseContractDtlGUID
 JOIN dbo.pbContractHdr C WITH(NOLOCK) ON C.uGUID = B.upbContractHdrGUID
-where A.sDtlStatus <> ''Íê³É'' and   A.nQualifiedQty + A.nReturnQty >= A.nQty  AND C.iCompanyID <>64
+where A.sDtlStatus <> ''å®Œæˆ'' and   A.nQualifiedQty + A.nReturnQty >= A.nQty  AND C.iCompanyID <>64
 
 
-----¸üĞÂ²É¹ººÏÍ¬Ã÷Ï¸×´Ì¬
+----æ›´æ–°é‡‡è´­åˆåŒæ˜ç»†çŠ¶æ€
 UPDATE A 
-SET sDtlStatus = ''Íê³É'' 
+SET sDtlStatus = ''å®Œæˆ'' 
 FROM #tmpContract A
 JOIN dbo.mmPurchaseContractDtl B WITH(NOLOCK) ON B.uGUID =A.ummPurchaseContractDtlGUID
 JOIN dbo.pbContractHdr C WITH(NOLOCK) ON C.uGUID = B.upbContractHdrGUID
-where A.sDtlStatus <> ''Íê³É'' and   A.nQualifiedQty + A.nReturnQty >= A.nQty  AND C.iCompanyID <>64
+where A.sDtlStatus <> ''å®Œæˆ'' and   A.nQualifiedQty + A.nReturnQty >= A.nQty  AND C.iCompanyID <>64
 
 
---¸üĞÂ²úÆ·Éú²úÖÜÆÚ20230523Ìí¼Ó
+--æ›´æ–°äº§å“ç”Ÿäº§å‘¨æœŸ20230523æ·»åŠ 
 UPDATE A 
 SET iProductionCycle = B.iProductionCycle 
 FROM #tmpContract A
 JOIN DBO.sdProviderQuote B WITH(NOLOCK) ON B.sSampleMaterialNo=A.sSampleMaterialNo And B.bUsable =1 and A.upbProviderGUID = B.upbProviderGUID
 
 
-----¸üĞÂ¹©Ó¦ÉÌ±¨¼ÛÖĞµÄ¼Û¸ñËµÃ÷20230630Ìí¼Ó
+----æ›´æ–°ä¾›åº”å•†æŠ¥ä»·ä¸­çš„ä»·æ ¼è¯´æ˜20230630æ·»åŠ 
 --UPDATE A 
 --SET sPriceRemark = (select TOP 1 B.sPriceRemark
 --	  from DBO.sdProviderQuote B WITH(NOLOCK) 
@@ -748,7 +719,7 @@ JOIN DBO.sdProviderQuote B WITH(NOLOCK) ON B.sSampleMaterialNo=A.sSampleMaterial
 --	  ) 
 --FROM #tmpContract A 
 
- --¸üĞÂ¹©Ó¦ÉÌ±¨¼ÛÖĞµÄ¼Û¸ñËµÃ÷20230630Ìí¼Ó
+ --æ›´æ–°ä¾›åº”å•†æŠ¥ä»·ä¸­çš„ä»·æ ¼è¯´æ˜20230630æ·»åŠ 
 select ROW_NUMBER() OVER (PARTITION BY B.upbProviderGUID,b.sSampleMaterialNo ORDER BY dEffectiveDate DESC ) AS iRow
 ,B.upbProviderGUID,b.sSampleMaterialNo,dEffectiveDate,sPriceRemark
 INTO #AA
@@ -781,7 +752,7 @@ FROM #tmpContract A
 JOIN #BB B ON  B.ummPurchaseContractDtlGUID=A.ummPurchaseContractDtlGUID
 
 
---¸üĞÂ²úÆ·µÈ¼¶
+--æ›´æ–°äº§å“ç­‰çº§
 
 --UPDATE A 
 --SET sProductGrade = B.sProductGrade 
@@ -815,8 +786,8 @@ left join #PartSellerGrade b on A.sSampleMaterialNo = B.sMaterialNo
 --FROM #tmpContract A 
 
 
---¸üĞÂVIPÊ£Óà×ÜÊıÁ¿
- --È¡Ê£Óà×ÜÊıÁ¿
+--æ›´æ–°VIPå‰©ä½™æ€»æ•°é‡
+ --å–å‰©ä½™æ€»æ•°é‡
 UPDATE A SET nVIPLessAllQty=B.nVIPLessAllQty
 FROM #tmpContract A
 JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nRemainQty) AS nVIPLessAllQty
@@ -825,14 +796,14 @@ JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nRemainQty) AS nVIPLessAllQty
         INNER JOIN dbo.sdOrderHdr C WITH(NOLOCK) ON C.uGUID = B.usdOrderHdrGUID
         LEFT JOIN dbo.pbCustomer D WITH(NOLOCK) ON D.uGUID = C.upbCustomerGUID
         JOIN #tmpContract F ON F.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID 
-		WHERE ISNULL(A.bIsDeliveried,0)<>1 AND D.sCustomerNo =''105621'' --È«ÓÑ¼ÒË½ÓĞÏŞ¹«Ë¾
+		WHERE ISNULL(A.bIsDeliveried,0)<>1 AND D.sCustomerNo =''105621'' --å…¨å‹å®¶ç§æœ‰é™å…¬å¸
         GROUP BY A.ummPurchaseContractDtlGUID
 ) AS B ON B.ummPurchaseContractDtlGUID = A.ummPurchaseContractDtlGUID
 
 
 
 
----- ÊÇ·ñ·Ö»õÍê³É
+---- æ˜¯å¦åˆ†è´§å®Œæˆ
 --UPDATE A 
 --SET bIsDeliveried = B.bIsDeliveried 
 --FROM #tmpContract A
@@ -843,48 +814,25 @@ JOIN (SELECT A.ummPurchaseContractDtlGUID,SUM(A.nRemainQty) AS nVIPLessAllQty
 
 
 
---1.²É¹ºÅä»õ´ı·¢Á¿=nUnFPQty
---2.×Ü¿â´æ=nTotalStockQty
---3.¿ÉÓÃ¿â´æ=nUseStockQty
---4.¹¤³§Íê³ÉÊıÁ¿=nLotQty
---5.¹¤³§Íê³ÉÈÕÆÚ=dGetSampledate
---6.·¢»õ¼Æ»®=sShipPlan
---7.ºÏÍ¬À´Ô´=sConSource
---8.ÊÇ·ñ·Ö»õÍê³É=bIsDeliveried
+--1.é‡‡è´­é…è´§å¾…å‘é‡=nUnFPQty
+--2.æ€»åº“å­˜=nTotalStockQty
+--3.å¯ç”¨åº“å­˜=nUseStockQty
+--4.å·¥å‚å®Œæˆæ•°é‡=nLotQty
+--5.å·¥å‚å®Œæˆæ—¥æœŸ=dGetSampledate
+--6.å‘è´§è®¡åˆ’=sShipPlan
+--7.åˆåŒæ¥æº=sConSource
+--8.æ˜¯å¦åˆ†è´§å®Œæˆ=bIsDeliveried
 
 
 --SELECT * FROM #tmpContract ORDER BY sOrderNo,iStepNo,sContractNo,iOrderNo
 SELECT * FROM #tmpContract ORDER BY sContractNo,iOrderNo
 
 DROP TABLE #tmpContract
- '
+ ';
+EXECUTE (@sSqlText);
+PRINT @sSqlText;
 
-EXEC (@sSqlText) 
-Print @sSqlText
 
 /*
 EXEC dbo.spmmPurchaseContractQuery 1,'1=1',0,1000,'A.tCreateTime DESC '
 */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-GO
