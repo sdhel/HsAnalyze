@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
-from collections import Counter
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -31,8 +30,8 @@ FIELDS = [
     ("shipped_qty_raw", "出货数量"),
     ("received_qty_raw", "入库数量"),
     ("purchase_order_placed_qty_raw", "采购单下单量"),
-    ("purchase_sales_order_new_qty_raw", "采购销售订"),
-    ("inventory_sales_order_new_qty_raw", "库存量"),
+    ("purchase_sales_order_qty_flow_raw", "采购销售订"),
+    ("stock_related_qty_raw", "库存量"),
     ("guangdong_plan_order_qty_raw", "广东计划订单"),
     ("daily_borrow_qty_raw", "当天借货量"),
     ("stock_qty_snapshot_raw", "库存数"),
