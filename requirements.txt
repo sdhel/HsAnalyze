@@ -1,0 +1,9 @@
+# HsAnalyze 项目运行依赖
+# Python 版本：3.12
+# 版本依据：2026-12-16 在 /opt/HsAnalyze/.venv 中安装并验证
+
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+openpyxl==3.1.5
+xlrd==2.0.2
