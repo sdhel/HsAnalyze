@@ -16,7 +16,7 @@ from typing import Any
 
 from openpyxl import load_workbook
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SOURCE = PROJECT_ROOT / "data" / "L68出入库.xlsx"
 DEFAULT_DB = PROJECT_ROOT / "data" / "material_inventory_analysis.db"
 DEFAULT_REPORT = PROJECT_ROOT / "output" / "material_inventory_import_report.json"

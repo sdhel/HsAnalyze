@@ -250,7 +250,7 @@ def clean_excel(
 def main() -> None:
     import argparse
 
-    project_root = Path(__file__).resolve().parents[1]
+    project_root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description="清洗物料出入库 Excel")
     parser.add_argument(
         "--input",

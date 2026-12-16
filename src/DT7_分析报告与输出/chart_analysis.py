@@ -12,9 +12,9 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib import font_manager
 
-from cleaner import DATE_COL, FLAG_COL, MATERIAL_COL, CleanResult, clean_excel
+from src.DT2_数据清洗.cleaner import DATE_COL, FLAG_COL, MATERIAL_COL, CleanResult, clean_excel
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT = PROJECT_ROOT / "data" / "LAURA-68出入库.xlsx"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 CHART_DIR = OUTPUT_DIR / "charts"
