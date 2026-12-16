@@ -831,6 +831,12 @@ DROP TABLE #tmpContract
  ';
 EXECUTE (@sSqlText);
 PRINT @sSqlText;
+/*
+直接运行 此sql
+*/
+DECLARE @cond AS NVARCHAR (MAX) = N'1=1 AND B.sSampleMaterialNo = ''LAURA-68'' AND A.dContractDate >= ''2026-01-01''';
+DECLARE @order AS NVARCHAR (100) = N'A.tCreateTime DESC';
+EXECUTE dbo.spmmPurchaseContractQuery 1, @cond, 0, 1000, @order;
 
 
 /*
