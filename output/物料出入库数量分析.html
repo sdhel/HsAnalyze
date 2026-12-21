@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>物料出入库数量分析报告</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#172033;--muted:#667085;--line:#e7ebf1;--blue:#3478f6;--teal:#16a085;--orange:#e58a2b;--red:#d9534f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 22px 60px}.hero{padding:30px 32px;background:linear-gradient(120deg,#172b4d,#245b91);color:#fff;border-radius:18px;margin-bottom:22px}.eyebrow{font-size:12px;letter-spacing:1.5px;opacity:.75}.hero h1{font-size:30px;margin:7px 0}.hero p{margin:4px 0;color:#d9e7f7}.meta{font-size:13px;opacity:.8;margin-top:12px}
+h2{font-size:20px;margin:30px 0 14px}h3{font-size:16px;margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #17203308}.kpi .label{font-size:13px;color:var(--muted)}.kpi .value{font-size:27px;font-weight:700;margin:5px 0}.kpi .sub{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.note{border-left:4px solid var(--blue);background:#edf4ff;padding:13px 16px;border-radius:8px;color:#29466e}.warn{border-left-color:var(--orange);background:#fff6e9;color:#76501d}.good{border-left-color:var(--teal);background:#eaf8f4;color:#205d50}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{color:#586579;background:#f8fafc;font-weight:600}th:first-child,td:first-child{text-align:left}tbody tr:hover{background:#f8fbff}.scroll{overflow-x:auto}
+.barrow{display:grid;grid-template-columns:66px 1fr 76px;gap:10px;align-items:center;margin:9px 0;font-size:12px}.track{height:12px;background:#edf0f5;border-radius:20px;overflow:hidden;display:flex}.out{background:var(--blue)}.in{background:var(--teal)}.barval{text-align:right;font-variant-numeric:tabular-nums;color:#4b5565}.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin:8px 0 15px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#f0f3f8;color:#475467;font-size:12px}.finding{padding:14px 0;border-bottom:1px solid var(--line)}.finding:last-child{border:0}.finding strong{display:block;margin-bottom:3px}.muted{color:var(--muted);font-size:13px}.big{font-size:22px;font-weight:700}.footer{margin-top:30px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}.hero{padding:24px}.hero h1{font-size:24px}}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.wrap{padding:18px 12px 40px}.card{padding:14px}.kpi .value{font-size:22px}}
+@media print{body{background:#fff}.wrap{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}.hero{print-color-adjust:exact}.scroll{overflow:visible}}
+</style></head>
+<body><main class="wrap">
+<header class="hero"><div class="eyebrow">库存数据观察 · 2026</div><h1>物料出入库数量分析报告</h1><p>基于每日出货数量、入库数量的整体特征分析</p><div class="meta">数据范围：2026-01-02 至 2026-12-21　｜　记录：308 天　｜　单位：沿用原始数据</div></header>
+<section class="grid">
+<div class="card kpi"><div class="label">累计出货</div><div class="value">285,015.0</div><div class="sub">308条记录合计</div></div>
+<div class="card kpi"><div class="label">累计入库</div><div class="value">293,706.9</div><div class="sub">入库比出货高 3.05%</div></div>
+<div class="card kpi"><div class="label">日均出货</div><div class="value">925.37</div><div class="sub">按有记录日期计算</div></div>
+<div class="card kpi"><div class="label">日均入库</div><div class="value">953.59</div><div class="sub">按有记录日期计算</div></div>
+</section>
+<div class="note" style="margin-top:15px"><b>阅读口径：</b>以下日均值均以308条有记录日期为分母，不代表整个自然日历的平均消耗。日期跨度内存在未记录日期，因此不能直接把缺失日期当作出货/入库为0。</div>
+
+<h2>1. 整体数量特征</h2>
+<div class="two">
+<div class="card"><h3>出货与入库分布</h3><div class="scroll"><table><thead><tr><th>统计指标</th><th>出货数量</th><th>入库数量</th><th>净流量</th></tr></thead><tbody>
+<tr><td>平均值</td><td>925.37</td><td>953.59</td><td>28.22</td></tr><tr><td>中位数</td><td>234.35</td><td>910.45</td><td>0.00</td></tr><tr><td>75分位</td><td>1,418.38</td><td>1,659.10</td><td>866.62</td></tr><tr><td>90分位</td><td>2,516.69</td><td>2,310.24</td><td>1,672.12</td></tr><tr><td>95分位</td><td>3,559.92</td><td>2,546.45</td><td>1,961.06</td></tr><tr><td>99分位</td><td>6,311.25</td><td>3,099.55</td><td>2,554.52</td></tr><tr><td>最大值</td><td>8,395.70</td><td>4,087.80</td><td>4,067.00</td></tr><tr><td>标准差</td><td>1,344.77</td><td>914.57</td><td>1,380.10</td></tr></tbody></table></div></div>
+<div class="card"><h3>零值及发生情况</h3>
+<div class="finding"><strong>出货为0：42天 <span class="pill">13.6%</span></strong><span class="muted">有记录但当天没有出货数量。</span></div>
+<div class="finding"><strong>入库为0：97天 <span class="pill">31.5%</span></strong><span class="muted">入库为0的记录明显多于出货为0。</span></div>
+<div class="finding"><strong>同时为0：23天</strong><span class="muted">出入库均无数量的记录。</span></div>
+<div class="finding"><strong>只有出货：74天</strong><span class="muted">当天有出货、没有入库。</span></div>
+<div class="finding"><strong>只有入库：19天</strong><span class="muted">当天有入库、没有出货。</span></div>
+<div class="finding"><strong>同时有出入库：192天</strong><span class="muted">约占全部记录的62.3%。</span></div>
+</div></div>
+
+<h2>2. 月度变化</h2>
+<div class="card"><h3>月度出货量与入库量</h3><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>出货总量</span><span><i class="dot" style="background:var(--teal)"></i>入库总量</span></div>
+<div id="monthly"></div><div class="muted">柱形长度以各月出货/入库两者中的最大值归一化；月份记录天数不等，解读月总量时应同时考虑记录天数。</div></div>
+<div class="card" style="margin-top:14px"><div class="scroll"><table><thead><tr><th>月份</th><th>记录天数</th><th>出货总量</th><th>入库总量</th><th>日均出货</th><th>日均入库</th><th>出货最大值</th><th>入库最大值</th></tr></thead><tbody id="monthTable"></tbody></table></div></div>
+
+<h2>3. 需要重点关注的高峰日期</h2>
+<div class="two">
+<div class="card"><h3>出货量最大的日期（前15）</h3><div class="scroll"><table><thead><tr><th>日期</th><th>出货</th><th>入库</th><th>净流量</th></tr></thead><tbody id="topOut"></tbody></table></div></div>
+<div class="card"><h3>入库量最大的日期（前15）</h3><div class="scroll"><table><thead><tr><th>日期</th><th>出货</th><th>入库</th><th>净流量</th></tr></thead><tbody id="topIn"></tbody></table></div></div>
+</div>
+<h2>4. 按星期观察</h2>
+<div class="card"><div class="scroll"><table><thead><tr><th>星期</th><th>记录天数</th><th>平均出货</th><th>平均入库</th><th>出货总量</th><th>入库总量</th></tr></thead><tbody>
+<tr><td>星期一</td><td>48</td><td>1,224.32</td><td>1,201.08</td><td>58,767.4</td><td>57,651.6</td></tr>
+<tr><td>星期二</td><td>44</td><td>1,188.31</td><td>981.40</td><td>52,285.6</td><td>43,181.4</td></tr>
+<tr><td>星期三</td><td>48</td><td>1,037.73</td><td>1,181.52</td><td>49,811.0</td><td>56,712.8</td></tr>
+<tr><td>星期四</td><td>48</td><td>735.24</td><td>872.27</td><td>35,291.5</td><td>41,868.9</td></tr>
+<tr><td>星期五</td><td>45</td><td>746.75</td><td>816.37</td><td>33,603.6</td><td>36,736.5</td></tr>
+<tr><td>星期六</td><td>46</td><td>1,158.45</td><td>906.52</td><td>53,288.5</td><td>41,700.1</td></tr>
+<tr><td>星期日</td><td>29</td><td>67.84</td><td>546.74</td><td>1,967.4</td><td>15,855.6</td></tr>
+</tbody></table></div><p class="muted">星期日记录数明显偏少，且存在缺失日期；星期差异只能作为线索，暂不宜直接认定为稳定的周规律。</p></div>
+
+<h2>5. 连续零值与出入库差额</h2>
+<div class="two">
+<div class="card"><h3>连续记录为0的区间</h3><div class="finding"><strong>入库为0：2026-07-25 至 2026-08-07（连续12条记录）</strong><span class="muted">这是最长的连续零入库记录段。由于原始日期并非全日历连续，准确含义是按排序后的记录连续，不一定等于连续12个自然日。</span></div><div class="finding"><strong>入库为0：2026-02-04 至 2026-03-02（连续8条记录）</strong><span class="muted">建议结合实际业务判断是否属于阶段性无到货。</span></div><div class="finding"><strong>出货为0：2026-10-01 至 2026-10-03（连续3条记录）</strong><span class="muted">其余出货零值段较短。</span></div></div>
+<div class="card"><h3>出入库差额最大的日期</h3><p class="muted">净流量 = 入库数量 − 出货数量。负数表示当日出货大于入库。</p><div class="finding"><strong>最大净流出：2026-07-18，−6,736.9</strong><span class="muted">出货8,395.7，入库1,658.8。</span></div><div class="finding"><strong>2026-08-04，−6,559.6</strong><span class="muted">出货6,559.6，当日入库为0。</span></div><div class="finding"><strong>最大净流入：2026-07-08，+4,067.0</strong><span class="muted">入库4,087.8，出货仅20.8。</span></div></div></div>
+
+<h2>6. 初步判断与改进建议</h2>
+<div class="card">
+<div class="finding"><strong>① 出货分布高度不均，平均数容易被少数大单拉高</strong>出货均值925.37，但中位数只有234.35；99分位已达到6,311.25，最大值8,395.70。日常典型出货水平更接近中位数，而不是简单使用平均值。后续预测应同时观察中位数、分位数和大额订单。</div>
+<div class="finding"><strong>② 出货存在明显尖峰，需要区分正常大单与异常数据</strong>例如7月18日、11月7日、8月4日等日期出货远高于中位数。不能仅凭数量大就判定错误，建议在分析数据中增加“大额出货标记”，再由业务确认是否为集中订单、批量发货或录入问题。</div>
+<div class="finding"><strong>③ 入库节奏比出货更集中地出现零值</strong>97条记录入库为0，约31.5%；且有较长的连续零入库记录段。对于库存分析，入库不应简单按日均匀摊平，应保留真实到货日期和批次节奏。</div>
+<div class="finding"><strong>④ 月度出货水平在年末明显抬升</strong>10月、11月出货总量分别为39,224.1和41,752.8，日均出货分别为1,265.29和1,391.76，高于年初。可能反映需求增长或订单节奏变化，后续预测需要考虑近期趋势，不能只用全年平均。</div>
+<div class="finding"><strong>⑤ 日期缺口会影响日均值和星期规律</strong>308条记录覆盖354天跨度，日期并非完整连续。建议后续增加“日期状态”字段，区分有业务记录、确认无业务、数据缺失/未采集；不要把缺失日期自动补成0。</div>
+<div class="finding"><strong>⑥ 入库与出货总量接近，但日度相关性不强</strong>全年入库/出货比例为1.0305，日出货与日入库相关系数0.3009。总量接近不代表每日同步，库存分析应保留日度波动，不能只看全年总量平衡。</div>
+</div>
+<div class="note warn" style="margin-top:14px"><b>结论：</b>从数量特征看，这份数据能反映出货和入库的总体节奏，但出货有明显长尾和大额尖峰、入库零值较多、日期存在缺口。当前更需要改善的是日期完整性标识和异常波动标记，而不是直接删除大额数据或把零值补成平均数。</div>
+<div class="footer">报告由当前对话提供的统计结果整理生成；未对入库数量进行采购来源追溯，也未修改原始 Excel。<br>建议将本报告作为数据质量观察稿，业务确认后再进入预测分析。</div>
+</main>
+<script>
+const months=[
+["2026-01",28,14415.0,13098.1,514.82,467.79,2109.1,2107.6],["2026-02",8,2535.8,2502.1,316.98,312.76,2201.0,2502.1],["2026-03",26,17382.8,23865.3,668.57,917.90,2515.7,2566.7],["2026-04",23,20017.6,21733.2,870.33,944.92,3907.9,2941.6],["2026-05",27,26160.0,29168.6,968.89,1080.32,4751.1,2617.9],["2026-06",27,24400.1,23549.4,903.71,872.20,6335.6,2551.6],["2026-07",28,26392.2,33927.8,942.58,1211.71,8395.7,4087.8],["2026-08",29,24219.0,19216.4,835.14,662.63,6559.6,2391.1],["2026-09",30,24211.4,24508.6,807.05,816.95,2979.0,2388.3],["2026-10",31,39224.1,39925.1,1265.29,1287.91,4766.1,3106.1],["2026-11",30,41752.8,38173.0,1391.76,1272.43,7520.7,3361.9],["2026-12",21,24304.2,24039.3,1157.34,1144.73,5987.7,2502.9]];
+const out=[["2026-07-18",8395.7,1658.8,-6736.9],["2026-11-07",7520.7,2587.6,-4933.1],["2026-08-04",6559.6,0,-6559.6],["2026-06-01",6335.6,163.7,-6171.9],["2026-12-16",5987.7,1152.5,-4835.2],["2026-11-25",5554.3,1791,-3763.3],["2026-10-07",4766.1,2903.4,-1862.7],["2026-05-04",4751.1,1139.5,-3611.6],["2026-07-07",4435.6,2142.7,-2292.9],["2026-10-16",3997.8,2108.6,-1889.2],["2026-07-09",3922.4,363.7,-3558.7],["2026-04-01",3907.9,953.4,-2954.5],["2026-11-02",3890.9,2319.9,-1571],["2026-10-05",3858.5,2306.1,-1552.4],["2026-06-06",3829.7,2414.3,-1415.4]];
+const inn=[["2026-07-08",20.8,4087.8,4067],["2026-11-16",1875.4,3361.9,1486.5],["2026-11-09",960.8,3334,2373.2],["2026-10-22",3774.3,3106.1,-668.2],["2026-10-26",1760.2,3012.5,1252.3],["2026-11-23",185.7,2965.8,2780.1],["2026-04-09",1388.1,2941.6,1553.5],["2026-11-18",1769.5,2920.2,1150.7],["2026-10-07",4766.1,2903.4,-1862.7],["2026-11-04",1020.9,2837.2,1816.3],["2026-10-17",220.9,2744.9,2524],["2026-11-03",47.7,2622.9,2575.2],["2026-05-12",2624.8,2617.9,-6.9],["2026-11-07",7520.7,2587.6,-4933.1],["2026-03-18",11,2566.7,2555.7]];
+const fmt=n=>Number(n).toLocaleString("zh-CN",{maximumFractionDigits:2});
+document.getElementById("monthly").innerHTML=months.map(m=>{let max=Math.max(m[2],m[3]);return '<div class="barrow"><span>'+m[0]+'</span><div><div class="track"><div class="out" style="width:'+m[2]/max*100+'%"></div></div><div class="track" style="margin-top:3px"><div class="in" style="width:'+m[3]/max*100+'%"></div></div></div><span class="barval">'+fmt(m[2])+' / '+fmt(m[3])+'</span></div>'}).join("");
+document.getElementById("monthTable").innerHTML=months.map(m=>'<tr>'+[m[0],m[1],fmt(m[2]),fmt(m[3]),fmt(m[4]),fmt(m[5]),fmt(m[6]),fmt(m[7])].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join("");
+function rows(data){return data.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===0?v:fmt(v))+'</td>').join('')+'</tr>').join('')}
+document.getElementById("topOut").innerHTML=rows(out);document.getElementById("topIn").innerHTML=rows(inn);
+</script></body></html>
