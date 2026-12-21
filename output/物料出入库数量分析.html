@@ -40,7 +40,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 10px;
 
 <h2>2. 月度变化</h2>
 <div class="card"><h3>月度出货量与入库量</h3><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>出货总量</span><span><i class="dot" style="background:var(--teal)"></i>入库总量</span></div>
-<div id="monthly"></div><div class="muted">柱形长度以各月出货/入库两者中的最大值归一化；月份记录天数不等，解读月总量时应同时考虑记录天数。</div></div>
+<div id="monthlyChart" style="width:100%;overflow-x:auto"></div><div class="muted">蓝色为出货总量，绿色为入库总量。月份记录天数不等，月总量需结合记录天数解读。</div></div>
+<div class="two" style="margin-top:14px"><div class="card"><h3>月度日均出货与日均入库</h3><div id="averageChart" style="width:100%;overflow-x:auto"></div><div class="muted">按当月有记录天数计算，观察月度日均变化。</div></div><div class="card"><h3>出入库零值结构</h3><div id="zeroChart"></div><div class="muted">按308条有记录日期统计。</div></div></div>
 <div class="card" style="margin-top:14px"><div class="scroll"><table><thead><tr><th>月份</th><th>记录天数</th><th>出货总量</th><th>入库总量</th><th>日均出货</th><th>日均入库</th><th>出货最大值</th><th>入库最大值</th></tr></thead><tbody id="monthTable"></tbody></table></div></div>
 
 <h2>3. 需要重点关注的高峰日期</h2>
@@ -82,7 +83,17 @@ const months=[
 const out=[["2026-07-18",8395.7,1658.8,-6736.9],["2026-11-07",7520.7,2587.6,-4933.1],["2026-08-04",6559.6,0,-6559.6],["2026-06-01",6335.6,163.7,-6171.9],["2026-12-16",5987.7,1152.5,-4835.2],["2026-11-25",5554.3,1791,-3763.3],["2026-10-07",4766.1,2903.4,-1862.7],["2026-05-04",4751.1,1139.5,-3611.6],["2026-07-07",4435.6,2142.7,-2292.9],["2026-10-16",3997.8,2108.6,-1889.2],["2026-07-09",3922.4,363.7,-3558.7],["2026-04-01",3907.9,953.4,-2954.5],["2026-11-02",3890.9,2319.9,-1571],["2026-10-05",3858.5,2306.1,-1552.4],["2026-06-06",3829.7,2414.3,-1415.4]];
 const inn=[["2026-07-08",20.8,4087.8,4067],["2026-11-16",1875.4,3361.9,1486.5],["2026-11-09",960.8,3334,2373.2],["2026-10-22",3774.3,3106.1,-668.2],["2026-10-26",1760.2,3012.5,1252.3],["2026-11-23",185.7,2965.8,2780.1],["2026-04-09",1388.1,2941.6,1553.5],["2026-11-18",1769.5,2920.2,1150.7],["2026-10-07",4766.1,2903.4,-1862.7],["2026-11-04",1020.9,2837.2,1816.3],["2026-10-17",220.9,2744.9,2524],["2026-11-03",47.7,2622.9,2575.2],["2026-05-12",2624.8,2617.9,-6.9],["2026-11-07",7520.7,2587.6,-4933.1],["2026-03-18",11,2566.7,2555.7]];
 const fmt=n=>Number(n).toLocaleString("zh-CN",{maximumFractionDigits:2});
-document.getElementById("monthly").innerHTML=months.map(m=>{let max=Math.max(m[2],m[3]);return '<div class="barrow"><span>'+m[0]+'</span><div><div class="track"><div class="out" style="width:'+m[2]/max*100+'%"></div></div><div class="track" style="margin-top:3px"><div class="in" style="width:'+m[3]/max*100+'%"></div></div></div><span class="barval">'+fmt(m[2])+' / '+fmt(m[3])+'</span></div>'}).join("");
+function drawMonthlyChart(target, key1, key2, maxValue) {
+ const W=900,H=300,L=58,R=18,T=20,B=48,ph=H-T-B,step=(W-L-R)/months.length,bw=Math.min(19,step*.29);
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img">';
+ for(let k=0;k<=4;k++){const y=T+ph*k/4,v=maxValue*(1-k/4);svg+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="#e7ebf1"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="#667085">'+fmt(v)+'</text>';}
+ months.forEach((m,i)=>{const x=L+step*(i+.5),v1=m[key1],v2=m[key2],h1=v1/maxValue*ph,h2=v2/maxValue*ph;svg+='<rect x="'+(x-bw-2)+'" y="'+(T+ph-h1)+'" width="'+bw+'" height="'+h1+'" rx="3" fill="#3478f6"><title>'+m[0]+' 出货 '+fmt(v1)+'</title></rect><rect x="'+(x+2)+'" y="'+(T+ph-h2)+'" width="'+bw+'" height="'+h2+'" rx="3" fill="#16a085"><title>'+m[0]+' 入库 '+fmt(v2)+'</title></rect><text x="'+x+'" y="'+(H-20)+'" text-anchor="middle" font-size="10" fill="#667085">'+m[0].slice(5)+'</text>';});
+ svg+='</svg>';document.getElementById(target).innerHTML=svg;
+}
+drawMonthlyChart("monthlyChart",2,3,45000);
+drawMonthlyChart("averageChart",4,5,1500);
+const zeros=[["出货为0",42,"#3478f6"],["入库为0",97,"#16a085"],["同时为0",23,"#e58a2b"],["同时有出入库",192,"#8b78c6"]];
+document.getElementById("zeroChart").innerHTML=zeros.map(z=>'<div class="barrow" style="grid-template-columns:94px 1fr 38px"><span>'+z[0]+'</span><div class="track"><div style="width:'+(z[1]/308*100)+'%;background:'+z[2]+'"></div></div><span class="barval">'+z[1]+'</span></div>').join("");
 document.getElementById("monthTable").innerHTML=months.map(m=>'<tr>'+[m[0],m[1],fmt(m[2]),fmt(m[3]),fmt(m[4]),fmt(m[5]),fmt(m[6]),fmt(m[7])].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join("");
 function rows(data){return data.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===0?v:fmt(v))+'</td>').join('')+'</tr>').join('')}
 document.getElementById("topOut").innerHTML=rows(out);document.getElementById("topIn").innerHTML=rows(inn);
