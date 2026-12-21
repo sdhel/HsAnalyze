@@ -1,0 +1,25 @@
+iID	sSystemMenuID	sBSName	dDispSequence	sValueName	bRowIsUse	sBSType	sBSControType	sBSLabel	sBSInitial	bBSRequired	bBSReadonly	bBSAddReadonly	bBSDisabled	bBSVisible	iBSWidth	iBSDecimalPlaces	iBSChatMaxLength	nBSDMaxDigits	sBSCustomStyle	sBSCustomClass	bBSButton	sBSOnclick	sBSOnChange	sBSButtonStyle	sSqlText	sDataBaseName	sDefaultSelectedValue	sBSDGfixedColumns	sBSDGSum	sBSDGAvg	sBSDGOrderable	sBSColorColumnName	sTextType	sTextOper	sSchema	sTableName	bLookUP	sDefaultValue	sLookUPSqlText	sLookUPParm	sUpdater	dUpdateTime	bRowCanDelete	sDisplayGroup	iTakePlace	bRequired	sAliasName	bCondition	bDateTime	sRowCreateUser	sRowLastModifiedUser	dRowCreateDate	dRowLastModifiedDate	sBSLabel_TK	sBSLabel_EN
+155130	2304203	POSupplyDGSub1	1.00	sSampleMaterialNo	1	DataGrid	CharField	产品编码		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155131	2304203	POSupplyDGSub1	2.00	sSellingState	1	DataGrid	CharField	销售状态		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155132	2304203	POSupplyDGSub1	3.00	分配状态	1	DataGrid	CharField	分配状态		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155133	2304203	POSupplyDGSub1	4.00	sOrderNo	1	DataGrid	CharField	订单号		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155134	2304203	POSupplyDGSub1	5.00	订单序号	1	DataGrid	CharField	订单序号		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155135	2304203	POSupplyDGSub1	6.00	下单时间	1	DataGrid	DateTimeField	下单时间		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155136	2304203	POSupplyDGSub1	7.00	订单审核时间	1	DataGrid	DateTimeField	订单审核时间		1	1	NULL	0	1	120	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155137	2304203	POSupplyDGSub1	8.00	sCustomerName	1	DataGrid	CharField	客户名称		1	1	NULL	0	1	120	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155138	2304203	POSupplyDGSub1	9.00	sCompanyName	1	DataGrid	CharField	经营单位		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155139	2304203	POSupplyDGSub1	10.00	sSalesName	1	DataGrid	CharField	销售员		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155140	2304203	POSupplyDGSub1	11.00	订单类型	1	DataGrid	CharField	订单类型		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155141	2304203	POSupplyDGSub1	12.00	准米数	1	DataGrid	BooleanField	准米数		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155142	2304203	POSupplyDGSub1	13.00	同批次	1	DataGrid	BooleanField	同批次		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155143	2304203	POSupplyDGSub1	14.00	急单	1	DataGrid	BooleanField	急单		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155144	2304203	POSupplyDGSub1	15.00	货到即发	1	DataGrid	BooleanField	货到即发		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155145	2304203	POSupplyDGSub1	16.00	交货方式	1	DataGrid	CharField	交货方式		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155146	2304203	POSupplyDGSub1	17.00	订单状态	1	DataGrid	CharField	订单状态		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155147	2304203	POSupplyDGSub1	5.10	下单量	1	DataGrid	DecimalField	下单量		1	1	NULL	0	1	150	0	0	0			0							0	1	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155148	2304203	POSupplyDGSub1	5.20	待采购量	1	DataGrid	DecimalField	待采购量		1	1	NULL	0	1	100	0	0	0			0							0	1	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155149	2304203	POSupplyDGSub1	20.00	订单明细备注	1	DataGrid	CharField	订单明细备注		1	1	NULL	0	1	120	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155150	2304203	POSupplyDGSub1	21.00	sArea	1	DataGrid	CharField	区域		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155151	2304203	POSupplyDGSub1	22.00	dReceivedDate	1	DataGrid	DateField	接单日期		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155152	2304203	POSupplyDGSub1	23.00	bNotReturn	1	DataGrid	BooleanField	需要还货		1	1	NULL	0	1	80	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
+155153	2304203	POSupplyDGSub1	24.00	sUnit	1	DataGrid	CharField	单位		1	1	NULL	0	1	100	0	0	0			0							0	0	0	0		 		 	 	NULL				admin	NULL	1	1	1	0		1	0	admin	admin	NULL	NULL	NULL	NULL
