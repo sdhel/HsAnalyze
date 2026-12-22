@@ -128,10 +128,13 @@ function drawDailyChart(){
   if(dailyZoomEnd>1){dailyZoomEnd=1;dailyZoomStart=1-newSpan;}
   drawDailyChart();
  },{passive:false});
- chart.addEventListener("pointerdown",e=>{if(e.button!==0)return;dailyDrag={x:e.clientX,start:dailyZoomStart,end:dailyZoomEnd};chart.setPointerCapture(e.pointerId);chart.style.cursor="grabbing";});
- chart.addEventListener("pointermove",e=>{if(!dailyDrag)return;const rect=chart.getBoundingClientRect(),delta=(e.clientX-dailyDrag.x)/rect.width*W/plotW*(dailyDrag.end-dailyDrag.start);const width=dailyDrag.end-dailyDrag.start;let a=dailyDrag.start-delta,b=dailyDrag.end-delta;if(a<0){a=0;b=width;}if(b>1){b=1;a=1-width;}dailyZoomStart=a;dailyZoomEnd=b;drawDailyChart();});
- chart.addEventListener("pointerup",()=>{dailyDrag=null;});
- chart.addEventListener("pointercancel",()=>{dailyDrag=null;});
+ chart.addEventListener("pointerdown",e=>{if(e.button!==0)return;dailyDrag={x:e.clientX,width:chart.getBoundingClientRect().width,start:dailyZoomStart,end:dailyZoomEnd};chart.style.cursor="grabbing";});
+ if(!window.dailyDragHandlersBound){
+  document.addEventListener("pointermove",e=>{if(!dailyDrag)return;const delta=(e.clientX-dailyDrag.x)/dailyDrag.width*W/plotW*(dailyDrag.end-dailyDrag.start);const width=dailyDrag.end-dailyDrag.start;let a=dailyDrag.start-delta,b=dailyDrag.end-delta;if(a<0){a=0;b=width;}if(b>1){b=1;a=1-width;}dailyZoomStart=a;dailyZoomEnd=b;drawDailyChart();});
+  document.addEventListener("pointerup",()=>{dailyDrag=null;});
+  document.addEventListener("pointercancel",()=>{dailyDrag=null;});
+  window.dailyDragHandlersBound=true;
+ }
  chart.addEventListener("dblclick",e=>{e.preventDefault();resetDailyZoom();});
 }
 function drawAverageLine(){
