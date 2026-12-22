@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 10px;
 <div id="dailyChart" style="width:100%;overflow-x:auto"></div>
 <div class="muted">横轴按真实交易日期排列，纵轴为数量并按当前视图自动缩放。四条趋势线均采用最近7条有效记录的移动平均：出货趋势剔除出货量为0的记录；入库趋势仅剔除出货量和入库量同时为0的记录；库存量按全部有记录日期计算；库存有效量从2026-08-10字段启用日起计算，启用前历史缺失不按0处理。鼠标滚轮可放大/缩小，按住鼠标左键拖动可平移，双击图表或点击“重置缩放”恢复全范围；鼠标悬停趋势点可查看日期和趋势值。</div>
 </div>
-<div class="card" style="margin-top:14px"><h3>月度日均出货与日均入库</h3><div id="averageChart" style="width:100%;overflow-x:auto"></div><div class="muted">按当月有记录天数计算；此图也改为折线展示。</div></div>
+<div class="card" style="margin-top:14px"><h3>月度日均出货、日均入库与日均库存</h3><div class="legend"><span><i class="dot" style="background:#3478f6"></i>日均出货</span><span><i class="dot" style="background:#16a085"></i>日均入库</span><span><i class="dot" style="background:#e58a2b"></i>日均库存量</span><span><i class="dot" style="background:#8b78c6"></i>日均库存有效量</span></div><div id="averageChart" style="width:100%;overflow-x:auto"></div><div class="muted">出货、入库和库存量按当月有记录天数计算日均值；库存有效量仅从2026-08-10字段启用日起统计，不将启用前历史缺失计为0。纵坐标根据四条线的月度日均值自动调整。</div></div>
 <div class="card" style="margin-top:14px"><div class="scroll"><table><thead><tr><th>月份</th><th>记录天数</th><th>出货总量</th><th>入库总量</th><th>日均出货</th><th>日均入库</th><th>出货最大值</th><th>入库最大值</th></tr></thead><tbody id="monthTable"></tbody></table></div></div>
 
 <h2>3. 需要重点关注的高峰日期</h2>
@@ -153,16 +153,40 @@ function drawDailyChart(){
  chart.addEventListener("dblclick",e=>{e.preventDefault();resetDailyZoom();});
 }
 function drawAverageLine(){
- const W=900,H=270,L=58,R=18,T=18,B=42,ph=H-T-B,step=(W-L-R)/(months.length-1),max=1500;
- let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img">';
- for(let k=0;k<=3;k++){const v=max*k/3,yy=T+ph-v/max*ph;svg+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#e7ebf1"/><text x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#667085">'+fmt(v)+'</text>';}
- for(const [idx,color] of [[4,"#3478f6"],[5,"#16a085"]]){
-  const pts=months.map((m,i)=>(L+step*i)+","+(T+ph-m[idx]/max*ph)).join(" ");
-  svg+='<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>';
-  months.forEach((m,i)=>{const xx=L+step*i,yy=T+ph-m[idx]/max*ph;svg+='<circle cx="'+xx+'" cy="'+yy+'" r="3" fill="'+color+'"><title>'+m[0]+'：'+fmt(m[idx])+'</title></circle>';});
- }
- months.forEach((m,i)=>{const xx=L+step*i;svg+='<text x="'+xx+'" y="'+(H-16)+'" text-anchor="middle" font-size="10" fill="#667085">'+m[0].slice(5)+'</text>';});
- svg+='</svg>';document.getElementById("averageChart").innerHTML=svg;
+ const monthlyStock=months.map(m=>{
+  const rows=dailyData.filter(d=>d.date.slice(0,7)===m[0]);
+  const stock=rows.filter(d=>Number.isFinite(d.stock));
+  const valid=rows.filter(d=>d.valid!==null&&Number.isFinite(d.valid));
+  return {
+   month:m[0],
+   out:m[4],
+   inn:m[5],
+   stock:stock.length?stock.reduce((s,d)=>s+d.stock,0)/stock.length:null,
+   valid:valid.length?valid.reduce((s,d)=>s+d.valid,0)/valid.length:null
+  };
+ });
+ const W=1000,H=320,L=68,R=24,T=22,B=48,ph=H-T-B,pw=W-L-R,step=pw/(months.length-1);
+ const configs=[
+  {key:"out",label:"日均出货",color:"#3478f6"},
+  {key:"inn",label:"日均入库",color:"#16a085"},
+  {key:"stock",label:"日均库存量",color:"#e58a2b"},
+  {key:"valid",label:"日均库存有效量",color:"#8b78c6"}
+ ];
+ const values=configs.flatMap(c=>monthlyStock.map(m=>m[c.key]).filter(v=>v!==null&&Number.isFinite(v)));
+ const maxValue=Math.max(0,...values),max=Math.max(250,Math.ceil(maxValue/250)*250);
+ const y=v=>T+ph-v/max*ph,x=i=>L+step*i;
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="月度日均出货、日均入库、日均库存量和日均库存有效量趋势图">';
+ for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);svg+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#e7ebf1"/><text x="'+(L-9)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="#667085">'+fmt(v)+'</text>';}
+ configs.forEach(c=>{
+  const pts=monthlyStock.map((m,i)=>m[c.key]===null?null:{x:x(i),y:y(m[c.key]),value:m[c.key],month:m.month}).filter(Boolean);
+  let path="";
+  pts.forEach((p,i)=>{path+=(i===0?" M ":" L ")+p.x+" "+p.y;});
+  svg+='<path d="'+path+'" fill="none" stroke="'+c.color+'" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>';
+  pts.forEach(p=>{svg+='<circle cx="'+p.x+'" cy="'+p.y+'" r="3.2" fill="'+c.color+'"><title>'+p.month+' '+c.label+'：'+fmt(p.value)+'</title></circle>';});
+ });
+ monthlyStock.forEach((m,i)=>{svg+='<text x="'+x(i)+'" y="'+(H-17)+'" text-anchor="middle" font-size="11" fill="#667085">'+m.month.slice(5)+'</text>';});
+ svg+='</svg>';
+ document.getElementById("averageChart").innerHTML=svg;
 }
 drawDailyChart();
 drawAverageLine();
