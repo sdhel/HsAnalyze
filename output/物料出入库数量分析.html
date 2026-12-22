@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 10px;
 <div id="dailyChart" style="width:100%;overflow-x:auto"></div>
 <div class="muted">横轴按真实交易日期排列，纵轴为数量并按当前视图自动缩放。四条趋势线均采用最近7条有效记录的移动平均：出货趋势剔除出货量为0的记录；入库趋势仅剔除出货量和入库量同时为0的记录；库存量按全部有记录日期计算；库存有效量从2026-08-10字段启用日起计算，启用前历史缺失不按0处理。鼠标滚轮可放大/缩小，按住鼠标左键拖动可平移，双击图表或点击“重置缩放”恢复全范围；鼠标悬停趋势点可查看日期和趋势值。</div>
 </div>
-<div class="card" style="margin-top:14px"><h3>月度采购下单量、入库量与出货量对比</h3><div class="legend"><span><i class="dot" style="background:#8b78c6"></i>采购下单量</span><span><i class="dot" style="background:#16a085"></i>实际入库量</span><span><i class="dot" style="background:#3478f6"></i>实际出货量</span></div><div id="procurementChart" style="width:100%;overflow-x:auto"></div><div class="muted">采购下单量按采购订单日期（dContractDate）汇总nQty；包括“采购已审核”和“采购完成”两种状态，不按实际到货日期归月。入库量和出货量按出入库记录日期汇总。三项均为当月数量总和，便于观察采购计划、实际到货和销售消耗的节奏差异；下单月份与到货月份可能不同，不能直接把同月差额视为延期或缺货。</div></div>
+<div class="card" style="margin-top:14px"><h3>月度采购下单量、入库量与出货量趋势线</h3><div class="legend"><span><i class="dot" style="background:#8b78c6"></i>采购下单量</span><span><i class="dot" style="background:#16a085"></i>实际入库量</span><span><i class="dot" style="background:#3478f6"></i>实际出货量</span></div><div id="procurementChart" style="width:100%;overflow-x:auto"></div><div class="muted">采购下单量按采购订单日期（dContractDate）汇总nQty；包括“采购已审核”和“采购完成”两种状态，不按实际到货日期归月。入库量和出货量按出入库记录日期汇总。三项均为当月数量总和，便于观察采购计划、实际到货和销售消耗的节奏差异；下单月份与到货月份可能不同，不能直接把同月差额视为延期或缺货。</div></div>
 <div class="card" style="margin-top:14px"><h3>月度日均出货、日均入库与日均库存</h3><div class="legend"><span><i class="dot" style="background:#3478f6"></i>日均出货</span><span><i class="dot" style="background:#16a085"></i>日均入库</span><span><i class="dot" style="background:#e58a2b"></i>日均库存量</span><span><i class="dot" style="background:#8b78c6"></i>日均库存有效量</span></div><div id="averageChart" style="width:100%;overflow-x:auto"></div><div class="muted">出货、入库和库存量按当月有记录天数计算日均值；库存有效量仅从2026-08-10字段启用日起统计，不将启用前历史缺失计为0。纵坐标根据四条线的月度日均值自动调整。</div></div>
 <div class="card" style="margin-top:14px"><div class="scroll"><table><thead><tr><th>月份</th><th>记录天数</th><th>采购订单数</th><th>采购下单总量</th><th>出货总量</th><th>入库总量</th><th>日均出货</th><th>日均入库</th><th>出货最大值</th><th>入库最大值</th></tr></thead><tbody id="monthTable"></tbody></table></div></div>
 
@@ -214,14 +214,23 @@ function drawDailyChart(){
  chart.addEventListener("dblclick",e=>{e.preventDefault();resetDailyZoom();});
 }
 function drawProcurementChart(){
- const W=1100,H=360,L=76,R=24,T=28,B=58,pw=W-L-R,ph=H-T-B,group=pw/months.length;
- const maxVal=Math.max(...months.map((m,i)=>Math.max(m[2],m[3],purchaseByMonth[m[0]].qty)));
- const max=Math.max(5000,Math.ceil(maxVal/5000)*5000),y=v=>T+ph-v/max*ph;
- const series=[{key:"purchase",label:"采购下单量",color:"#8b78c6",val:(m)=>purchaseByMonth[m[0]].qty},{key:"inn",label:"实际入库量",color:"#16a085",val:m=>m[3]},{key:"out",label:"实际出货量",color:"#3478f6",val:m=>m[2]}];
- let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="月度采购下单量、实际入库量和实际出货量对比图">';
+ const W=1100,H=360,L=76,R=24,T=28,B=58,pw=W-L-R,ph=H-T-B,step=pw/(months.length-1);
+ const maxVal=Math.max(...months.map(m=>Math.max(m[2],m[3],purchaseByMonth[m[0]].qty)));
+ const max=Math.max(5000,Math.ceil(maxVal/5000)*5000),y=v=>T+ph-v/max*ph,x=i=>L+step*i;
+ const series=[
+  {key:"purchase",label:"采购下单量",color:"#8b78c6",val:m=>purchaseByMonth[m[0]].qty},
+  {key:"inn",label:"实际入库量",color:"#16a085",val:m=>m[3]},
+  {key:"out",label:"实际出货量",color:"#3478f6",val:m=>m[2]}
+ ];
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="月度采购下单量、实际入库量和实际出货量趋势线">';
  for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);svg+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#e7ebf1"/><text x="'+(L-10)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="#667085">'+fmt(v)+'</text>';}
- const bw=Math.min(15,group*.19);
- months.forEach((m,i)=>{const center=L+group*(i+.5);series.forEach((s,j)=>{const v=s.val(m),xx=center+(j-1)*(bw+3)-bw/2,yy=y(v),hh=T+ph-yy;svg+='<rect x="'+xx+'" y="'+yy+'" width="'+bw+'" height="'+hh+'" rx="2" fill="'+s.color+'"><title>'+m[0]+' '+s.label+'：'+fmt(v)+'</title></rect>';});svg+='<text x="'+center+'" y="'+(H-20)+'" text-anchor="middle" font-size="11" fill="#667085">'+m[0].slice(5)+'</text>';});
+ series.forEach(s=>{
+  const pts=months.map((m,i)=>({x:x(i),y:y(s.val(m)),value:s.val(m),month:m[0]}));
+  let path="";pts.forEach((p,i)=>{path+=(i===0?" M ":" L ")+p.x+" "+p.y;});
+  svg+='<path d="'+path+'" fill="none" stroke="'+s.color+'" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>';
+  pts.forEach(p=>{svg+='<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="'+s.color+'"><title>'+p.month+' '+s.label+'：'+fmt(p.value)+'</title></circle>';});
+ });
+ months.forEach((m,i)=>{svg+='<text x="'+x(i)+'" y="'+(H-20)+'" text-anchor="middle" font-size="11" fill="#667085">'+m[0].slice(5)+'</text>';});
  svg+='</svg>';document.getElementById("procurementChart").innerHTML=svg;
 }
 function drawAverageLine(){
