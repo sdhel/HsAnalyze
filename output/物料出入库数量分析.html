@@ -41,9 +41,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 10px;
 <h2>2. 每日出货与入库变化</h2>
 <div class="card"><h3>每日出货数量与入库数量（按交易日期）</h3>
 <div class="range-switch" style="display:flex;gap:8px;margin:10px 0 6px"><button type="button" class="range-btn active" data-range="year" onclick="setDailyRange('year')">全年</button><button type="button" class="range-btn" data-range="half" onclick="setDailyRange('half')">最近半年</button><span id="dailyRangeLabel" class="muted" style="align-self:center;margin-left:6px"></span><button type="button" class="range-btn" onclick="resetDailyZoom()">重置缩放</button></div>
-<div class="legend"><span><i class="dot" style="background:var(--blue)"></i>每日出货</span><span><i class="dot" style="background:var(--teal)"></i>每日入库</span></div>
+<div class="legend"><span><i class="dot" style="background:var(--blue)"></i>出货趋势（7条有效记录移动平均）</span><span><i class="dot" style="background:var(--teal)"></i>入库趋势（7条有效记录移动平均）</span></div>
 <div id="dailyChart" style="width:100%;overflow-x:auto"></div>
-<div class="muted">横轴按真实交易日期排列，纵轴为数量。鼠标滚轮可放大/缩小，按住鼠标左键拖动可平移，双击图表或点击“重置缩放”恢复全范围；鼠标悬停数据点可查看日期和数值。原始数据未记录的日期不补零，折线在日期缺口处断开；记录中明确为0的数值仍按0展示。</div>
+<div class="muted">横轴按真实交易日期排列，纵轴为数量。每日趋势采用最近7条有效记录的移动平均：出货趋势剔除出货量为0的记录；入库趋势仅剔除出货量和入库量同时为0的记录，出货为0但入库大于0的记录仍参与计算。两条趋势线独立处理。鼠标滚轮可放大/缩小，按住鼠标左键拖动可平移，双击图表或点击“重置缩放”恢复全范围；鼠标悬停趋势点可查看日期和趋势值。</div>
 </div>
 <div class="card" style="margin-top:14px"><h3>月度日均出货与日均入库</h3><div id="averageChart" style="width:100%;overflow-x:auto"></div><div class="muted">按当月有记录天数计算；此图也改为折线展示。</div></div>
 <div class="card" style="margin-top:14px"><div class="scroll"><table><thead><tr><th>月份</th><th>记录天数</th><th>出货总量</th><th>入库总量</th><th>日均出货</th><th>日均入库</th><th>出货最大值</th><th>入库最大值</th></tr></thead><tbody id="monthTable"></tbody></table></div></div>
@@ -112,10 +112,13 @@ function drawDailyChart(){
  const tickMonths=[];let cursor=new Date(first.slice(0,7)+"-01T00:00:00Z");while(cursor.toISOString().slice(0,10)<=last){const t=cursor.getTime();if(t>=visibleStart&&t<=visibleEnd)tickMonths.push(cursor.toISOString().slice(0,10));cursor.setUTCMonth(cursor.getUTCMonth()+1);}
  tickMonths.forEach(d=>{const xx=x(d);svg+='<line x1="'+xx+'" y1="'+T+'" x2="'+xx+'" y2="'+(T+plotH)+'" stroke="#f0f2f6"/><text x="'+xx+'" y="'+(H-18)+'" text-anchor="middle" font-size="11" fill="#667085">'+Number(d.slice(5,7))+'月</text>';});
  for(const key of ["out","inn"]){
-  const color=key==="out"?"#3478f6":"#16a085";let path="",prev=null;
-  visible.forEach(d=>{const dt=Date.parse(d.date+"T00:00:00Z");const gap=prev===null?0:(dt-prev)/86400000;if(prev===null||gap>1)path+=" M "+x(d.date)+" "+y(d[key]);else path+=" L "+x(d.date)+" "+y(d[key]);prev=dt;});
-  svg+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>';
-  visible.forEach(d=>{svg+='<circle cx="'+x(d.date)+'" cy="'+y(d[key])+'" r="2.7" fill="'+color+'"><title>'+d.date+' '+(key==="out"?"出货":"入库")+'：'+fmt(d[key])+'</title></circle>';});
+  const color=key==="out"?"#3478f6":"#16a085";
+  const valid=visible.filter(d=>key==="out"?Number(d.out)!==0:(Number(d.out)!==0||Number(d.inn)!==0));
+  const smooth=valid.map((d,i)=>{const window=valid.slice(Math.max(0,i-6),i+1);return {date:d.date,value:window.reduce((s,v)=>s+Number(v[key]),0)/window.length};});
+  let path="";
+  smooth.forEach((d,i)=>{path+=(i===0?" M ":" L ")+x(d.date)+" "+y(d.value);});
+  svg+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  smooth.forEach(d=>{svg+='<circle cx="'+x(d.date)+'" cy="'+y(d.value)+'" r="2.8" fill="'+color+'"><title>'+d.date+' '+(key==="out"?"出货":"入库")+'趋势：'+fmt(d.value)+'</title></circle>';});
  }
  svg+='</svg>';const host=document.getElementById("dailyChart");host.innerHTML=svg;
  const chart=document.getElementById("dailyZoomSvg");
