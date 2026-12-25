@@ -2,6 +2,8 @@ SET NOCOUNT ON;
 
 SET ANSI_WARNINGS OFF;
 
+DECLARE @partnum AS NVARCHAR (50) = N'LAURA-68';
+
 SELECT   H.tConfirmTime,
          H.sStoreOutNo,
          O.[sStoreOutType],
@@ -96,7 +98,7 @@ FROM     dbo.mmOutHdr AS H WITH (NOLOCK)
 WHERE    O.[sStoreOutType] IN ('销售发货', '店铺销售', '快销销售')
          AND H.sStoreOutStatus = 'CFM'
          AND CAST (H.tConfirmTime AS DATE) >= CAST (dateadd(month, -3, getdate()) AS DATE)
-         AND I.sSampleMaterialNo = '/&sPartNum&/'
+         AND I.sSampleMaterialNo = @partnum
 GROUP BY H.sStoreOutNo, D.sOrderNo, C.sCustomerName, O.[sStoreOutType], ISNULL(H.iTotalPackage, 0), ISNULL(H.nFreight, 0), ISNULL(H.nOtherCost, 0), ISNULL(H.nBatchCost, 0), ISNULL(H.nAmount, 0), D.nACPrice, PG.sSalesGroupName, PS.sSalesName, SSD.sSalesName, H.tStoreOutTime, I.sSampleMaterialNo, ISNULL(F.dPromotionDate, ''), P.sMaterialTypeName, H.tCreateTime, H.uGUID, Q.nStdPrice, SDD.nCutLooseCost, SDD.sRemark, sdd.nPrice, D.sCurrency, C.sBusinessType, C.bMonthly, C.iReceivableDays, CM.sCompanyName, D.usdOrderDtlGUID, F.sSellingState, SDD.nQty, T.sOrderTypeName, F.sProductBitType, F.dPromotionDate, F.sTatisticsNo, F.sProductType, H.upbCustomerGUID, c.tCreateTime, H.tConfirmTime, SDD.sOnetimeorder;
 
 UPDATE #Sales

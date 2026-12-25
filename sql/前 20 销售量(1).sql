@@ -6,6 +6,8 @@ SET NOCOUNT ON
 ============================================================*/; --前20销售量 物料数据分析 需要字段 日期, 出货数量 , 入库数量, 库存数, 库存有效量, 
 
 --采购销售订单,采购销售订单剔除计划用户,库存销售订单量, 销售订单借货量 ,采购下单量, 采购剩余量,采购订单分货剩余量
+DECLARE @partnum AS NVARCHAR (50) = N'LAURA-68';
+
 WITH   ShipDaily
 AS     (SELECT   I.sSampleMaterialNo,
                  CAST (H.tConfirmTime AS DATE) AS dShipDate,
@@ -28,6 +30,7 @@ AS     (SELECT   TOP (20) sSampleMaterialNo,
                           SUM(nShiptQty) AS nShiptQty,
                           RANK() OVER (ORDER BY SUM(nShiptQty) DESC) AS nRank
         FROM     ShipDaily
+        WHERE    sSampleMaterialNo = @partnum
         GROUP BY sSampleMaterialNo
         ORDER BY SUM(nShiptQty) DESC, sSampleMaterialNo)
 SELECT sSampleMaterialNo,

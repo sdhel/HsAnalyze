@@ -1,3 +1,5 @@
+DECLARE @partnum AS NVARCHAR (50) = N'LAURA-68';
+
 SELECT   A.uGUID,
          A.sSampleMaterialNo,
          G.sSellingState,
@@ -52,7 +54,7 @@ WHERE    A.bUsable = 1
          AND B.sAuditMan IS NOT NULL
          AND A.sIsDeliveried = N'N'
          AND ISNULL(A.bNotDistribution, 0) = 0
-         AND A.sSampleMaterialNo = N'/&sPartNum&/'
+         AND A.sSampleMaterialNo = @partnum
 ORDER BY B.dReceivedDate, B.sOrderNo, A.sSampleMaterialNo;
 
 UPDATE #temp

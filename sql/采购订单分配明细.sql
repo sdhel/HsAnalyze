@@ -1,3 +1,5 @@
+DECLARE @partnum AS NVARCHAR (50) = N'LAURA-68';
+
 SELECT A.uGUID,
        A.sDistributionNo,
        A.usdOrderDtlGUID,
@@ -65,7 +67,7 @@ FROM   dbo.sdOrderDistribution AS A WITH (NOLOCK)
        ON Q.uGUID = P.upbContractHdrGUID
 WHERE  C.sOrderType <> N'C'
        --AND A.sSampleMaterialNo='ADDA-40'
-       AND A.sSampleMaterialNo = '/&sPartNum&/'
+       AND A.sSampleMaterialNo = @partnum
        --AND B.sStatus=N'正常'
        --AND C.sStatus=N'订单已审核'
        AND P.sStatus <> N'完成'
